@@ -1,8 +1,9 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/fighter_3d.gd" id="1"]
 [ext_resource type="Resource" path="res://data/fighters/frost.tres" id="2"]
 [ext_resource type="Script" path="res://scripts/fighter/fighter_motor.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/fighter/fighter_combat.gd" id="4"]
 
 [sub_resource type="StandardMaterial3D" id="FighterMaterial"]
 albedo_color = Color(0.15, 0.7, 0.95, 1)
@@ -44,3 +45,6 @@ shape = SubResource("FootShape")
 
 [node name="Motor" type="Node" parent="."]
 script = ExtResource("3")
+
+[node name="Combat" type="Node" parent="."]
+script = ExtResource("4")

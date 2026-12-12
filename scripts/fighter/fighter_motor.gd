@@ -88,6 +88,10 @@ func _try_jump(pressed_now: bool, on_floor: bool) -> void:
     coyote_open = false
     jump_cut_armed = true
 
+## Recul horizontal après un coup (vitesse en u/s, amortie à chaque tick).
+func apply_recoil(speed_x: float) -> void:
+    recoil = speed_x
+
 ## Called by spring mushrooms: a bounce gives the air jump back (D9).
 func on_spring_bounce() -> void:
     air_jumps_left = body.stats.max_air_jumps
