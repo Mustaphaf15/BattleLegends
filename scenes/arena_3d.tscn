@@ -153,16 +153,6 @@ offset_bottom = 100.0
 theme_override_font_sizes/font_size = 20
 text = "Frost • Q D / Flèches : déplacement • Espace/A : saut • X : attaque • Y : spécial • B : garde • Échap : pause"
 
-[node name="ReferenceButton" type="Button" parent="Interface"]
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -280.0
-offset_top = 24.0
-offset_right = -30.0
-offset_bottom = 76.0
-theme_override_font_sizes/font_size = 20
-text = "RÉFÉRENCE 2D"
-
 [node name="PlayerHealth" type="ProgressBar" parent="Interface"]
 offset_left = 30.0
 offset_top = 110.0

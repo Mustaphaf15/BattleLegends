@@ -24,7 +24,6 @@ func _ready() -> void:
     bot.opponent = player
     player.defeated.connect(_on_defeated)
     bot.defeated.connect(_on_defeated)
-    $Interface/ReferenceButton.pressed.connect(_open_reference)
     var keyboard := KeyboardInputSource.new()
     keyboard.name = "KeyboardInput"
     keyboard.target = player.input
@@ -48,7 +47,6 @@ func _ready() -> void:
     $Interface/Replay.pressed.connect(restart_match)
     # HUD buttons answer any finger, even while another finger holds the joystick.
     TouchUiBridge.attach($Interface/Replay)
-    TouchUiBridge.attach($Interface/ReferenceButton)
 
 func _process(_delta: float) -> void:
     $Interface/PlayerHealth.value = player.health
@@ -155,5 +153,3 @@ func _update_decor_avoidance() -> void:
     rects.append_array(platform_screen_rects())
     touch_controls.set_avoid_rects(rects)
 
-func _open_reference() -> void:
-    get_tree().change_scene_to_file("res://scenes/arena.tscn")

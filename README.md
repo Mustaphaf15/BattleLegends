@@ -1,6 +1,6 @@
 # Battle Legends
 
-Prototype Android Godot 4.4.1. Le sprint v0.2 est en cours ; la scène principale est désormais une architecture 3D provisoire. La référence 2D reste accessible avec le bouton « RÉFÉRENCE 2D ».
+Prototype Android Godot 4.4.1. Le sprint v0.2 est en cours ; la scène principale est désormais une architecture 3D provisoire. Le prototype 2D historique (`scenes/arena.tscn`) reste dans le dépôt comme référence, mais n’est plus accessible depuis le jeu (décision du propriétaire du 2026-12-12).
 
 ## Prototype 3D
 
@@ -12,7 +12,7 @@ La CI Android Emulator QA installe et lance l’APK exact sur Android 10 x86_64,
 
 - **Clavier** : Q/D ou flèches pour se déplacer, Espace ou A pour sauter, X pour attaquer, Y pour l’attaque spéciale, B pour la garde, Échap ou P pour la pause.
 - **Tactile (Android)** : joystick analogique (zone morte radiale 0,20) et losange A/X/Y/B : Y en haut, A en bas, X côté intérieur, B côté extérieur. Les boutons agissent à l’appui et sont multitouch (chaque doigt est suivi par son index). Le losange est aplati pour rester sous les plateformes latérales. Joystick et boutons s’écartent des champignons rebondissants et de toute plateforme, sans jamais se chevaucher. Cibles d’au moins 48 dp, converties avec la densité de l’écran. La zone sûre (encoche) est respectée.
-- **Boutons d’interface** (REJOUER, RÉFÉRENCE 2D, REPRENDRE et réglages du menu pause) : ils répondent au tap de n’importe quel doigt, même quand un autre doigt tient le joystick. Un tap ne déclenche qu’une action, sans doublon entre le toucher et la souris émulée (`scripts/input/touch_ui_bridge.gd`).
+- **Boutons d’interface** (REJOUER, REPRENDRE et réglages du menu pause) : ils répondent au tap de n’importe quel doigt, même quand un autre doigt tient le joystick. Un tap ne déclenche qu’une action, sans doublon entre le toucher et la souris émulée (`scripts/input/touch_ui_bridge.gd`).
 - **Menu pause** (bouton ❚❚ en haut au centre) : mode gaucher (joystick à droite), taille et opacité des commandes. Les réglages s’appliquent immédiatement. Ils sont enregistrés dans `user://touch_controls.cfg` à la fermeture du menu, ou à la suspension de l’application s’ils ont changé, et non à chaque cran de curseur.
 
 Décisions de l’orchestrateur (S1, définitives) :
