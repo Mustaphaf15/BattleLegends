@@ -60,7 +60,7 @@ func tick(intent: FighterInput.Frame, delta: float) -> void:
         launch_lock_ticks -= 1
         fighter.velocity.x = launch_velocity_x
     else:
-        fighter.velocity.x = clampf(intent.move.x, -1.0, 1.0) * stats.move_speed + recoil
+        fighter.velocity.x = clampf(intent.move.x, -1.0, 1.0) * stats.move_speed * speed_multiplier() + recoil
     recoil = move_toward(recoil, 0.0, delta * 18.0)
     if not on_floor:
         fighter.velocity.y = maxf(fighter.velocity.y - stats.gravity * delta, -stats.max_fall_speed)
@@ -101,6 +101,14 @@ func apply_recoil(speed_x: float) -> void:
     recoil = speed_x
 
 ## Called by spring mushrooms: a bounce gives the air jump back (D9).
+## S2 contract: status effects on the run speed (slow from #10), 1.0 without status.
+## Read every tick, never written into stats.
+func speed_multiplier() -> float:
+    var combat: Node = body.get_node_or_null(^"Combat")
+    if combat == null:
+        return 1.0
+    return combat.specials.move_speed_multiplier()
+
 ## S2 contract (specials #10, ejections #8): set the velocity now. With lock_ticks > 0
 ## the horizontal speed is held for that many ticks. A launch ends variable-jump control.
 func launch(velocity: Vector2, lock_ticks := 0) -> void:

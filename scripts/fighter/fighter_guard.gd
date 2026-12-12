@@ -126,6 +126,10 @@ func is_parry_window_open() -> bool:
 ## Défenseur : décide l'issue d'un coup entrant. Ajuste `hit` (hitstop de parade,
 ## hitstun maintenu en Parry-Stunned). N'applique jamais de dégâts.
 func resolve_incoming(hit: RefCounted) -> int:
+    # Super-armure d'un spécial (#10, Charge du marteau) : absorbe le coup avant la
+    # garde et la parade ; Specials décompte le coup absorbé sur hit_resolved.
+    if combat.specials.has_armor():
+        return CombatTypes.Result.ARMORED
     if parry_stunned_ticks > 0:
         if hit.has_meta(META_PUNISH_FINISHER):
             # Le 4e coup éjecte et met fin au Parry-Stunned ; immunité ensuite.

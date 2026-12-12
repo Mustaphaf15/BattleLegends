@@ -34,6 +34,15 @@ class_name FighterStats
 @export var attack_windup := 0.14
 @export var hitstun := 0.35
 @export var recoil_speed := 3.0
+## Spéciaux Y (#10, COMBAT_SPEC §9). Valeurs PROPOSITION. Un emplacement vide se replie
+## sur data/specials/<id>/<emplacement>.tres.
+@export_group("Specials")
+## Seuil du stick pour choisir la direction d'un spécial (haut/bas priment si |y| ≥ |x|).
+@export_range(0.1, 1.0) var special_axis_threshold := 0.5
+@export var special_neutral: Resource
+@export var special_side: Resource
+@export var special_up: Resource
+@export var special_down: Resource
 ## Garde, parade et Perfect Punish (#9, COMBAT_SPEC §8). Valeurs PROPOSITION, en ticks (60 Hz).
 @export_group("Guard")
 ## Garde active ce nombre de ticks après la pression de B (au sol uniquement).

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SpecialData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/special_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"frost_ice_glide"
+display_name = "Glissade de glace"
+kind = 1
+startup = 8
+active = 16
+recovery = 12
+damage = 7
+hitstun = 20
+blockstun = 12
+hitstop = 6
+knockback = Vector2(3, 0)
+hitbox_center = Vector2(0.5, 1.0)
+hitbox_size = Vector2(1.0, 1.4)
+cooldown_ticks = 180
+pose = "Attack"
+launch_velocity = Vector2(15, 0)
+chip_ratio = 0.15
+is_special = true
