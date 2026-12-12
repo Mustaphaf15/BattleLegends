@@ -153,7 +153,7 @@ func _control_rects() -> Dictionary:
 func _hud_rects() -> Dictionary:
     var interface := arena.get_node("Interface")
     var rects := {}
-    for node_name in ["PlayerHealth", "BotHealth", "Replay", "ReferenceButton"]:
+    for node_name in ["PlayerHealth", "BotHealth", "Replay"]:
         rects[node_name] = (interface.get_node(node_name) as Control).get_global_rect()
     rects["pause"] = controls.pause_rect
     return rects
