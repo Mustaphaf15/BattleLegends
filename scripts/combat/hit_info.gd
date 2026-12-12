@@ -9,6 +9,7 @@ var attack: AttackData      ## source data (never modified)
 var source: Node            ## hitbox owner: the attacker or a projectile
 var defender: Node          ## set by deliver_hit() before modify_outgoing()
 var combo_index := 0        ## position in the attacker's chain (1 = first hit), set by #8
+var is_finisher := false    ## last hit of a chain that ejects (Perfect Punish 4th hit, #9)
 var damage := 0
 var hitstun := 0            ## ticks
 var blockstun := 0          ## ticks
