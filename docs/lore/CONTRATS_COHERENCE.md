@@ -55,7 +55,7 @@ Résultat attendu : aucune ligne, sauf l'occurrence connue de `Legend/Auren` dan
 
 ### 2.3 Noms nouveaux introduits par la bible — [PROPOSITION]
 
-À valider ou rejeter un par un : épithètes *La Sentinelle du Givre*, *Le Gardien de la Forge*, *Le Souffle Errant*, *L'Ancre de Pierre*, *La Veilleuse* ; éléments *givre, braise, souffle, roche, sève-lumière* ; rôle *veilleuse du sanctuaire*. Aucun nouveau nom propre de lieu ou de personnage n'est ajouté.
+À valider ou rejeter un par un : épithètes *La Sentinelle du Givre*, *Le Gardien de la Forge*, *Le Souffle Errant*, *L'Ancre de Pierre*, *La Veilleuse* ; éléments *givre, braise, souffle, roche, sève-lumière*. Aucun nouveau nom propre de lieu ou de personnage n'est ajouté.
 
 ## 3. Glossaire
 
@@ -69,7 +69,7 @@ Résultat attendu : aucune ligne, sauf l'occurrence connue de `Legend/Auren` dan
 | Néant | Absence d'Éther ; ce qui efface. | CANON (nom) / SECRET (nature) |
 | Sceau | L'un des quatre sceaux de la quête secrète. | CANON (#18) / SECRET |
 | Gardien | Adversaire qui tient un sceau (#18). | CANON (mot) / PROPOSITION (identité) |
-| Sanctuaire | Lieu de la quête (#18). | CANON (mot) / PROPOSITION (situé en Elyndor) |
+| Sanctuaire | Lieu de la quête (#18). | CANON (mot) / emplacement : voir document privé (SECRET) |
 | Sauvetage (Luna) | Intervention unique, paramétrable, désactivable en compétition (#13). | CANON |
 | Victoire éligible | Victoire comptée pour la progression / le tirage (#17, #19). Définition : #17. | CANON (terme) |
 | Maîtrise | Niveaux cosmétiques de progression (#17). | CANON |
@@ -104,19 +104,19 @@ Résultat attendu : aucune ligne, sauf l'occurrence connue de `Legend/Auren` dan
 | C-S1 | Le nom « Auren » n'apparaît dans aucun texte affiché avant le déblocage de Legend. |
 | C-S2 | Un texte public peut mentionner « Legend » et sa rareté (déjà publics dans le README), mais pas la quête, les sceaux, le sanctuaire ni Auren. |
 | C-S3 | Les fichiers de ressources visibles par le joueur (noms de pistes audio, titres de scènes affichés) ne contiennent pas de spoiler. |
-| C-S4 | Tout contenu SECRET ajouté au dépôt est placé uniquement dans `docs/lore/BIBLE.md` §3 (ou l'emplacement privé choisi par le propriétaire, I-05). |
+| C-S4 | Aucun contenu SECRET n'est ajouté au dépôt public : il est conservé dans le document privé hors dépôt tenu par l'orchestrateur (décision I-05, 2026-12-12). |
 
 ## 6. Incohérences détectées dans l'existant
 
-> Signalées, **non tranchées**. Chaque ligne attend une décision du propriétaire. Aucune modification de code ni du README n'est faite par cette PR.
+> Signalées par l'audit narratif. I-01, I-02 (en partie) et I-05 ont été tranchées par le propriétaire le 2026-12-12 ; les autres attendent une décision. Aucune modification de code n'est faite par cette PR.
 
 | ID | Sujet | Constat (sources) | Question au propriétaire |
 |---|---|---|---|
-| I-01 | Probabilité de Legend | **1/600 000** après victoire : `README.md` (« tirage 1/600 000 après victoire »), README initial `ee9a09d`, `scripts/arena.gd:103` (`randi_range(1,600000) == 1`). **1/100 000 PROPOSITION non validée** : `ROADMAP_CODEX.md`, `AGENTS.md`, issue #19 (« à confirmer »). | Quelle valeur, et doit-elle rester configurable ? |
-| I-02 | Voie(s) de déblocage | README initial : tirage **ou** 1 000 000 de kills. README actuel : tirage livré, « déblocage au million de kills » à implémenter. Roadmap + #18 : **quête secrète garantie**, « ne pas remplacer la quête par un RNG », « sans RNG obligatoire ». | Les trois voies coexistent-elles (tirage = raccourci rare, quête = voie garantie, million = voie d'endurance) ou certaines sont-elles abandonnées ? |
+| I-01 | Probabilité de Legend | ✅ **TRANCHÉ (2026-12-12)** : **1/100 000** par victoire éligible, configurable. Le 1/600 000 de `scripts/arena.gd:103` (référence 2D historique) et du README initial est obsolète et ne fait pas référence. | — (implémentation : #19) |
+| I-02 | Voie(s) de déblocage | ✅ **TRANCHÉ en partie (2026-12-12)** : quête des Quatre Sceaux = voie **garantie** ; tirage 1/100 000 = possibilité **supplémentaire**, ne remplace pas la quête. ⏳ Reste ouvert : sort de la voie « 1 000 000 de kills » du README initial. | Conserver ou abandonner la voie « million » ? |
 | I-03 | Tirage hors de la scène active | Le tirage n'existe que dans la référence 2D (`scripts/arena.gd`). La scène principale 3D (`scripts/arena_3d.gd`) n'a aucun tirage. `legend_unlock.gd` renvoie vers `scenes/arena.tscn` (2D) via « RETOUR AU COMBAT ». | À traiter par #19 ; confirmer que le retour doit viser la scène 3D. |
 | I-04 | Unité de comptage | « kills » (README) vs « victoires éligibles » (#17, #19). | Compte-t-on des KO, des victoires, des victoires éligibles ? |
-| I-05 | Secrets dans un dépôt public | Le dépôt est public. Les spoilers sont déjà publics : « Legend/Auren », « Néant » (roadmap), titre de l'issue #18 « Quête secrète des Quatre Sceaux et Luna », conditions de déblocage (README). La section §3 de la bible le sera aussi. | Garder les secrets dans le dépôt public, les déplacer dans un stockage privé, ou accepter qu'ils soient « secrets en jeu » seulement ? |
+| I-05 | Secrets dans un dépôt public | ✅ **TRANCHÉ (2026-12-12)** : les révélations SECRET sont retirées de la documentation publique et conservées dans un document privé hors dépôt. Déjà publics et non purgés : « Legend/Auren », « Néant » (roadmap), titre de #18 « Quête secrète des Quatre Sceaux et Luna », cartons « THE AWAKENING / HELLO, MASTER. » (`legend_unlock.gd`), commit `8de45c5` de cette branche. Purge d'historique non autorisée. | — |
 | I-06 | Statut des noms | La roadmap qualifie l'univers de « canon narratif proposé à formaliser en S0 » ; `AGENTS.md` : « les nouveaux noms […] sont des propositions à valider ». | Les noms Aetheria, Éther, Cœur des Légendes, les cinq royaumes, Zephyr, Terra, Luna, Auren, Néant sont-ils définitivement approuvés ? |
 | I-07 | Langue de l'UI | 2D en anglais (« VICTORY! TAP TO RESTART », « DEFEAT! TAP TO RESTART », « PARRY! », « HIT! », « ROUND START! », « BOT HIT! », « MODE: ARROWS ») ; 3D en français (« VICTOIRE ! », « DÉFAITE ! », « REJOUER », « SAUT », « X ATTAQUE », « RÉFÉRENCE 2D ») ; écran Legend en anglais avec bouton français « RETOUR AU COMBAT ». | Langue cible (FR, EN, ou localisation) ; les cartons de la cinématique restent-ils en anglais comme choix stylistique ? |
 | I-08 | Formes exactes des répliques | « LEGEND UNLOCKED » (README initial) vs « LEGEND UNLOCKED! » (code) ; « Hello Master » (#19) vs « HELLO, MASTER. » (code). | Forme de référence. |
@@ -126,17 +126,17 @@ Résultat attendu : aucune ligne, sauf l'occurrence connue de `Legend/Auren` dan
 | I-12 | Cinématique et audio | README initial : apparition de Legend, inclinaison de tête à 45°, bande-son intense sans voix chantée. Prototype : texte seul. #19 : « audio original ». Fichier attendu `res://audio/legend_kick_overload_2_minutes.wav` absent du dépôt ; l'origine du titre « Kick Overload » n'est pas documentée. | Confirmer que la piste sera une création originale (X-01, X-02) et les éléments obligatoires de la cinématique. |
 | I-13 | Rareté et équité | « Personnages de différentes raretés » (README initial) vs « aucune statistique pay-to-win » (#17) et « équilibrage Legend » (#19). | La rareté est-elle uniquement cosmétique / d'accès, sans avantage de statistiques ? |
 | I-14 | Rôle de Luna | « Sauvetage unique » en forêt (#13, S3), « Sauvetages Luna » au pluriel (SPRINT v0.2, tâche 09), rôle dans la quête (#18, S5). Nature non définie (jouable, PNJ, mécanique d'arène). | Luna est-elle jouable ? Un sauvetage par combat ou un seul au total ? |
-| I-15 | Cinq royaumes, quatre sceaux, quatre combattants | Cinq royaumes (roadmap), Quatre Sceaux (#18), quatre personnages jouables visés (#16). Aucune correspondance écrite. | Quel royaume n'a pas de sceau (proposition : Elyndor, siège du sanctuaire) ? |
+| I-15 | Cinq royaumes, quatre sceaux, quatre combattants | Cinq royaumes (roadmap), Quatre Sceaux (#18), quatre personnages jouables visés (#16). Aucune correspondance écrite. | Quel royaume n'a pas de sceau ? (proposition dans le document privé) |
 | I-16 | Legend / Auren | Écriture « Legend/Auren » sans relation précisée. | Auren = vrai nom, nom d'avant l'éveil, ou autre personnage ? |
 | I-17 | Deux numérotations de travail | `docs/SPRINT-v0.2.md` (tâches 01–16, ex. 09 Luna, 12 Legend) vs roadmap S0–S6 / issues #2–#21. | Quelle référence fait foi pour le contenu narratif ? (la roadmap indique : les issues). |
 
 ## 7. Décisions attendues du propriétaire (récapitulatif)
 
 1. Approuver ou modifier les noms de la roadmap (I-06) et les épithètes proposées (§2.3).
-2. Probabilité du tirage Legend : 1/600 000, 1/100 000 ou autre ; configurable (I-01).
-3. Relation entre tirage, million de kills/victoires et quête garantie (I-02, I-04).
+2. ~~Probabilité du tirage Legend (I-01)~~ — tranché : 1/100 000, configurable.
+3. Voie « million de kills » et unité de comptage (reste de I-02, I-04) ; quête garantie + tirage supplémentaire tranchés.
 4. Mapping royaume ↔ élément ↔ personnage (BIBLE §2.4), dont le cas Thaloria et le royaume sans sceau (I-15).
 5. Nature de Luna (I-14) et de Legend/Auren (I-16).
 6. Langue de l'UI et formes exactes des répliques (I-07, I-08, I-09, I-10, I-11).
-7. Emplacement des secrets dans un dépôt public (I-05).
+7. ~~Emplacement des secrets (I-05)~~ — tranché : document privé hors dépôt.
 8. Originalité et contenu de la cinématique/bande-son (I-12) ; caractère non pay-to-win de la rareté (I-13).

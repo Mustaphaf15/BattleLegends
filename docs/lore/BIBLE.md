@@ -70,7 +70,7 @@ Les deux relèvent du canon (le propriétaire les a écrits) ; aucun agent ne do
 #### Legend (Auren) — [CANON-LIVRÉ pour le prototype, CANON-NOMMÉ pour le reste]
 - « Personnage extrêmement rare » (README initial `ee9a09d`).
 - Nom double « Legend/Auren » (`ROADMAP_CODEX.md`) : la relation entre les deux noms n'est pas précisée.
-- Déblocage : voir les versions contradictoires dans `CONTRATS_COHERENCE.md` (I-01, I-02). Le propriétaire a écrit : tirage après victoire (README, `scripts/arena.gd`), 1 000 000 de kills (README), quête secrète garantie (roadmap, #18).
+- Déblocage — **[CANON] décision du propriétaire du 2026-12-12** : la quête secrète des Quatre Sceaux débloque Legend **de manière garantie** ; un tirage aléatoire de **1/100 000** (par victoire éligible, valeur configurable) est une **possibilité supplémentaire**, jamais un remplacement de la quête. La voie « 1 000 000 de kills » du README initial n'est ni confirmée ni abandonnée (I-02 résiduel). La référence 2D historique (`scripts/arena.gd`) conserve son ancien tirage 1/600 000 et ne fait pas référence.
 - Présentation : cinématique de 2 minutes / 120 s, bande-son intense **sans voix chantée**, apparition de Legend, **inclinaison de tête à 45°**, message « LEGEND UNLOCKED » (README initial `ee9a09d`) ; « cinématique ~120 s avec Hello Master et audio original ; fallback skip/replay » (issue #19).
 - Prototype livré (`scripts/legend_unlock.gd`, `scenes/legend_unlock.tscn`) : fond `#090613`, séquence de textes « LEGEND - THE AWAKENING » → « HELLO, MASTER. » → « THE FINAL BATTLE » → « PERFECT PUNISH » → « LEGEND » → « LEGEND UNLOCKED! », bouton « RETOUR AU COMBAT ».
 - « Équilibrage Legend » exigé (issue #19) ; aucune statistique pay-to-win (issue #17).
@@ -97,7 +97,7 @@ Les deux relèvent du canon (le propriétaire les a écrits) ; aucun agent ne do
 | Référence 2D | Frost `#68dfff`/`#a5f0ff`, adversaire `#ec6479`/`#ffb0b8`, plateformes `#9475b5`, fond `#13223c` | `scripts/arena.gd` |
 
 ### 1.5 Mécaniques à portée narrative — [CANON-NOMMÉ]
-- Contrôles cible : A saut/double saut, X attaque et combos, Y spécial directionnel, B garde maintenue / parade au timing (`ROADMAP_CODEX.md`, #4).
+- Contrôles cible — **[CANON] confirmés par le propriétaire le 2026-12-12** : A saut/double saut, X attaque et combos, **Y attaque spéciale**, **B garde maintenue et parade au timing** (`ROADMAP_CODEX.md`, #4). Le « parry (Y) » de la référence 2D est historique.
 - « Perfect Punish » : punition après parade parfaite (issue #9 ; `scripts/arena.gd` « PERFECT PUNISH x2! »).
 - Modes : Survival = PV, Smash = éjection (`ROADMAP_CODEX.md`, #14).
 - Progression : niveaux de maîtrise cosmétiques, victoires éligibles, aucune statistique pay-to-win (issue #17).
@@ -174,46 +174,11 @@ Règle de diversité : quatre silhouettes lisibles en ombre chinoise à la taill
 
 ---
 
-## 3. SECRET / SPOILER
+## 3. SECRET / SPOILER — retiré du dépôt public
 
-> **ZONE SPOILER.** Rien de cette section ne doit apparaître dans l'UI, le README, les notes de version, les noms de fichiers visibles du joueur, les titres de PR publics ou les captures promotionnelles avant le déblocage correspondant en jeu.
-> **Attention :** le dépôt `Mustaphaf15/BattleLegends` est **public** : cette section est lisible par tous dès la fusion. Le propriétaire doit décider si elle reste ici ou part dans un stockage privé (voir `CONTRATS_COHERENCE.md`, I-05).
-> Tout le contenu ci-dessous est **[PROPOSITION]** sauf mention [CANON].
-
-### 3.1 Legend et Auren
-
-- [CANON] « Legend/Auren » (roadmap) ; « HELLO, MASTER. » (`legend_unlock.gd`) ; « Hello Master » (#19).
-- Proposition principale : **Auren est le vrai nom de Legend.** « Legend » est le titre que les royaumes lui ont donné quand son nom a été oublié. Auren fut le premier à atteindre le Cœur des Légendes ; pour empêcher le Néant d'y entrer, il s'est lié au Cœur et s'y est effacé.
-- « Hello, Master. » : quand le joueur le libère, Auren ne salue pas un maître qui le possède, mais **celui qui a maîtrisé ce qu'il a lui-même maîtrisé** (garde, parade, Perfect Punish, les quatre épreuves). C'est une reconnaissance d'égal à égal, avec l'inclinaison de tête à 45° comme salut.
-- Variante B (à arbitrer) : Auren est le nom que porte Legend **avant** l'éveil ; la cinématique « THE AWAKENING » montre la transformation d'Auren en Legend.
-- Le nom « Auren » n'apparaît en jeu qu'après le déblocage (contrat C-S1).
-
-### 3.2 La vraie nature du Néant
-
-- Le Néant n'est pas un envahisseur : c'est ce qui reste lorsque l'Éther n'est plus **transmis**. Chaque combat honnête entretient le courant ; l'oubli le laisse s'éteindre.
-- Le Cœur des Légendes est ce qui retient le Néant hors d'Aetheria, et il faiblit.
-- Variante (à arbitrer) : le Néant a une voix, mais elle ne parle qu'à travers des silences dans les textes (lignes vides, mots manquants). À ne réaliser que si la sobriété est conservée.
-
-### 3.3 La Quête des Quatre Sceaux
-
-- [CANON] Défis des royaumes, gardiens, sanctuaire, épreuve finale ; déblocage garanti, progression persistante, sans RNG obligatoire (#18).
-- Proposition de structure (sans chiffres, conditions à fixer par #17/#18) :
-  1. **Quatre Sceaux** = Nivareth, Vulkhar, Aeralis, Thaloria. Chaque sceau est tenu par un *gardien* (une version « épreuve » du champion du royaume ou une figure distincte, à arbitrer).
-  2. **Le sanctuaire** est caché dans Elyndor ; c'est pourquoi le royaume de la forêt n'a pas de sceau : il **est** le chemin.
-  3. **L'épreuve finale** se déroule aux portes du Cœur des Légendes, face à une manifestation du Néant (pas un boss « monstre » : un combat contre l'absence — couleurs qui s'éteignent, sol qui disparaît, à concevoir avec #13/#14 sans aléa injuste).
-  4. Récompense : l'éveil d'Auren / Legend et la cinématique ~120 s (#19).
-- Indices publics autorisés avant déblocage (proposition) : un motif de sceau gravé discrètement dans chaque arène, sans légende ni explication.
-
-### 3.4 Luna
-
-- [CANON] Sauvetage unique en forêt (#13) ; liée à la quête (#18).
-- Proposition : Luna est **la veilleuse du sanctuaire d'Elyndor**. Ses sauvetages ne sont pas des hasards : elle observe les combattants et ne secourt que ceux qu'elle juge dignes d'être guidés. Après un nombre de rencontres (à fixer), elle parle, et c'est elle qui révèle l'existence des Sceaux.
-- Variante B : Luna est l'écho de quelqu'un qu'Auren a laissé derrière lui en se liant au Cœur ; elle ne se souvient pas de lui. Lien émotionnel à ne révéler qu'après le déblocage de Legend.
-- Contrainte (canon #13) : en compétition, Luna est désactivable ; sa présence narrative ne doit jamais créer d'avantage aléatoire injuste.
-
-### 3.5 Lecture de la cinématique existante
-
-Les cinq cartons du prototype (`legend_unlock.gd`) se lisent comme une progression narrative cohérente avec ce qui précède : l'éveil (« THE AWAKENING ») → la reconnaissance (« HELLO, MASTER. ») → l'épreuve (« THE FINAL BATTLE ») → la maîtrise (« PERFECT PUNISH ») → le nom (« LEGEND »). La proposition ne change aucun texte ; leur langue et leur forme définitive sont des décisions du propriétaire (I-07, I-08, I-09).
+> Décision du propriétaire (2026-12-12) : le dépôt étant public, les propositions de révélations (identité de Legend/Auren, nature du Néant, structure de la quête, rôle de Luna) sont **conservées hors dépôt**, dans un document privé tenu par l'orchestrateur.
+> Aucun agent ne doit réintroduire ce contenu dans le dépôt, l'UI, le README, les notes de version, les titres de PR/issues publics ou les captures. Un agent qui en a besoin le demande à l'orchestrateur.
+> Remarque : la version initiale de cette section reste visible dans l'historique de la branche (commit `8de45c5`). Sa purge exige une réécriture d'historique non autorisée à ce jour.
 
 ---
 
