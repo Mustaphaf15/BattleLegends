@@ -109,7 +109,7 @@ var combat: FighterCombatScript:
             _combat.attack_started.connect(attack_started.emit)
             _combat.special_started.connect(special_started.emit)
             _combat.defeated.connect(defeated.emit)
-            _combat.hit_received.connect(_on_hit_received)
+            _combat.hit_resolved.connect(_on_hit_resolved)
         return _combat
 var _combat: FighterCombatScript
 ## Proxys historiques (tests, arène, champignon) vers l'état du Combat.
@@ -175,8 +175,14 @@ func receive_hit(damage: int, direction: float) -> void:
 func _resolve_attack() -> void:
     combat.resolve_attack()
 
-func _on_hit_received(_fighter: Node, _damage: int, direction: float) -> void:
-    motor.apply_recoil(direction * stats.recoil_speed)
+## S2 contract: a landed hit pushes the defender along hit.knockback (S1 hits carry
+## direction * the defender's recoil_speed, so the S1 recoil is unchanged).
+func _on_hit_resolved(_fighter: Node, hit: RefCounted) -> void:
+    if hit.result == FighterCombatScript.CombatTypes.Result.HIT:
+        motor.launch_lock_ticks = 0  # a hit ends any dash/launch lock
+        motor.apply_recoil(hit.knockback.x)
+        if hit.knockback.y != 0.0:
+            motor.launch(Vector2(hit.knockback.x, hit.knockback.y), 0)
 
 func reset_fighter() -> void:
     global_position = spawn_position
@@ -205,7 +211,8 @@ func update_visual(delta: float) -> void:
         animation_state = "Run"
     else:
         animation_state = "Idle"
-    if absf(velocity.x) > 0.1 and stun_time <= 0.0:
+    # A launch (dash special) keeps the facing chosen when it started.
+    if absf(velocity.x) > 0.1 and stun_time <= 0.0 and motor.launch_lock_ticks <= 0:
         facing = signf(velocity.x)
     if is_instance_valid(frost_visual):
         frost_visual.scale.x = facing
@@ -262,6 +269,12 @@ func _ai_axis() -> float:
     return signf(gap.x) if absf(gap.x) > 0.4 else 0.0
 
 func _physics_process(delta: float) -> void:
+    # Hitstop (S2 contract): the fighter is frozen; latched input edges wait for the
+    # first tick after the freeze.
+    if combat.hitstop_ticks > 0:
+        combat.hitstop_ticks -= 1
+        update_visual(0.0)
+        return
     ai_jump_cooldown = maxf(ai_jump_cooldown - delta, 0.0)
     combat.tick_timers(delta)
     var can_act := combat.can_act()

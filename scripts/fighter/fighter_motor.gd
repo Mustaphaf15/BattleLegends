@@ -17,6 +17,10 @@ var buffer_age := -1
 var jump_cut_armed := false
 var drop_platform: Node3D
 var drop_ticks := 0
+## S2 contract: horizontal velocity imposed by launch() for launch_lock_ticks ticks
+## (dash specials, ejections); input and recoil are ignored meanwhile.
+var launch_lock_ticks := 0
+var launch_velocity_x := 0.0
 
 var body: CharacterBody3D:
     get: return get_parent() as CharacterBody3D
@@ -52,7 +56,11 @@ func tick(intent: FighterInput.Frame, delta: float) -> void:
     if jump_cut_armed and intent.is_released(FighterInput.JUMP) and not jump_pressed and fighter.velocity.y > 0.0:
         fighter.velocity.y *= stats.jump_release_multiplier
         jump_cut_armed = false
-    fighter.velocity.x = clampf(intent.move.x, -1.0, 1.0) * stats.move_speed + recoil
+    if launch_lock_ticks > 0:
+        launch_lock_ticks -= 1
+        fighter.velocity.x = launch_velocity_x
+    else:
+        fighter.velocity.x = clampf(intent.move.x, -1.0, 1.0) * stats.move_speed + recoil
     recoil = move_toward(recoil, 0.0, delta * 18.0)
     if not on_floor:
         fighter.velocity.y = maxf(fighter.velocity.y - stats.gravity * delta, -stats.max_fall_speed)
@@ -93,6 +101,16 @@ func apply_recoil(speed_x: float) -> void:
     recoil = speed_x
 
 ## Called by spring mushrooms: a bounce gives the air jump back (D9).
+## S2 contract (specials #10, ejections #8): set the velocity now. With lock_ticks > 0
+## the horizontal speed is held for that many ticks. A launch ends variable-jump control.
+func launch(velocity: Vector2, lock_ticks := 0) -> void:
+    var fighter := body
+    fighter.velocity.x = velocity.x
+    fighter.velocity.y = velocity.y
+    launch_velocity_x = velocity.x
+    launch_lock_ticks = maxi(lock_ticks, 0)
+    jump_cut_armed = false
+
 func on_spring_bounce() -> void:
     air_jumps_left = body.stats.max_air_jumps
     coyote_open = false
@@ -106,6 +124,8 @@ func reset() -> void:
     jump_cut_armed = false
     drop_platform = null
     drop_ticks = 0
+    launch_lock_ticks = 0
+    launch_velocity_x = 0.0
 
 func _start_drop(platform: Node3D) -> void:
     drop_platform = platform
