@@ -8,6 +8,19 @@ Caméra orthographique de côté, environnement éclairé, matériaux compatible
 
 La CI Android Emulator QA installe et lance l’APK exact sur Android 10 x86_64, puis produit une capture et les logs. Une capture doit être revue pour valider le rendu. Ce smoke test ne valide ni le multitouch ni les performances sur téléphone.
 
+## Commandes
+
+- **Clavier** : Q/D ou flèches pour se déplacer, Espace ou A pour sauter, X pour attaquer, Y pour l’attaque spéciale, B pour la garde, Échap ou P pour la pause.
+- **Tactile (Android)** : joystick analogique (zone morte radiale 0,20) et losange A/X/Y/B : Y en haut, A en bas, X côté intérieur, B côté extérieur. Les boutons agissent à l’appui et sont multitouch (chaque doigt est suivi par son index). Le losange est aplati pour rester sous les plateformes latérales. Joystick et boutons s’écartent des champignons rebondissants et de toute plateforme, sans jamais se chevaucher. Cibles d’au moins 48 dp, converties avec la densité de l’écran. La zone sûre (encoche) est respectée.
+- **Boutons d’interface** (REJOUER, RÉFÉRENCE 2D, REPRENDRE et réglages du menu pause) : ils répondent au tap de n’importe quel doigt, même quand un autre doigt tient le joystick. Un tap ne déclenche qu’une action, sans doublon entre le toucher et la souris émulée (`scripts/input/touch_ui_bridge.gd`).
+- **Menu pause** (bouton ❚❚ en haut au centre) : mode gaucher (joystick à droite), taille et opacité des commandes. Les réglages s’appliquent immédiatement. Ils sont enregistrés dans `user://touch_controls.cfg` à la fermeture du menu, ou à la suspension de l’application s’ils ont changé, et non à chaque cran de curseur.
+
+Décisions de l’orchestrateur (S1, définitives) :
+- **affichage** : `window/stretch/mode="canvas_items"` avec `window/stretch/aspect="expand"`, sur une base de 1280×720. Les écrans plus larges que 16:9 gagnent de la largeur ; les tablettes 4:3 gagnent de la hauteur ;
+- **perte de focus** (bouton d’accueil, volet de notifications) : toutes les commandes sont relâchées et le menu pause s’ouvre.
+
+Disposition vérifiée en headless par `tools/test_touch_layout.gd` sur les formats 20:9 (2400×1080), 19,5:9 (2340×1080), 16:9 (1920×1080), 4:3 (2048×1536) et 18:9 (1440×720), en mode droitier et gaucher. La densité et l’encoche y sont simulées : ce test ne remplace pas un essai sur téléphone.
+
 ## Fonctionnalités de la référence 2D
 
 Référence historique figée, distincte de la scène 3D principale. Combat Frost contre bot, déplacement, saut, attaque, blocage maintenu (B), parry (Y, ancien schéma), combo XXXX pendant un étourdissement. Boutons Y en haut, B à droite, A en bas, X à gauche. Rejouer restaure les états du combat. Les contacts sont libérés lors de la suspension.
