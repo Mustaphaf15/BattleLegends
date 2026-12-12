@@ -51,7 +51,7 @@ class_name FighterStats
 @export var guard_release_ticks := 4
 @export var guard_meter_max := 100.0
 ## Coût d'un coup gardé = dégâts du coup × ce facteur.
-@export var guard_cost_per_damage := 3.0
+@export var guard_cost_per_damage := 1.0
 ## Régénération de la jauge (par seconde), après guard_regen_delay_ticks sans coup gardé.
 @export var guard_regen_per_second := 20.0
 @export var guard_regen_delay_ticks := 45
