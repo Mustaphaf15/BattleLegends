@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="SpecialData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/special_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cinder_ember_toss"
+display_name = "Braise lancée"
+kind = 0
+startup = 18
+active = 1
+recovery = 20
+damage = 9
+hitstun = 22
+blockstun = 12
+hitstop = 6
+knockback = Vector2(2.5, 0)
+is_projectile = true
+hitbox_center = Vector2(0, 0)
+hitbox_size = Vector2(0.5, 0.5)
+cooldown_ticks = 150
+pose = "Parry"
+spawn_offset = Vector2(0.6, 1.6)
+projectile_velocity = Vector2(6.5, 6)
+projectile_gravity = 16.0
+projectile_lifetime = 120
+projectile_hits_world = true
+projectile_style = &"ember"
+projectile_color = Color(0.85, 0.42, 0.16, 1)
+chip_ratio = 0.15
+is_special = true

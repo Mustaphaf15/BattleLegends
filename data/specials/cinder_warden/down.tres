@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SpecialData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/special_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cinder_seismic_strike"
+display_name = "Frappe sismique"
+kind = 4
+startup = 20
+active = 4
+recovery = 22
+damage = 10
+hitstun = 24
+blockstun = 14
+hitstop = 6
+knockback = Vector2(2.5, 4)
+hitbox_center = Vector2(0, 0.35)
+hitbox_size = Vector2(5.0, 0.7)
+cooldown_ticks = 300
+pose = "Attack"
+chip_ratio = 0.15
+is_special = true

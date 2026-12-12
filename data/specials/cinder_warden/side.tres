@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SpecialData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/special_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cinder_hammer_charge"
+display_name = "Charge du marteau"
+kind = 1
+startup = 16
+active = 14
+recovery = 20
+damage = 12
+hitstun = 26
+blockstun = 14
+hitstop = 6
+knockback = Vector2(5, 0)
+hitbox_center = Vector2(0.8, 1.0)
+hitbox_size = Vector2(1.2, 1.4)
+cooldown_ticks = 240
+pose = "Attack"
+launch_velocity = Vector2(10, 0)
+armor_hits = 1
+armor_from = 0
+chip_ratio = 0.15
+is_special = true
