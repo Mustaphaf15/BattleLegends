@@ -11,7 +11,8 @@ Livrer progressivement un jeu de combat Android 2,5D original, stable et cohére
 - Priorité aux bugs de saut, collisions, multitouch et au combat avant les extensions narratives.
 - Tester Godot headless et la compilation APK; ne jamais prétendre à une validation Android réelle sans preuve.
 - Ne pas fusionner du code non testé ou ajouter d'assets non originaux.
-- Faire respecter le canon narratif et la cohérence visuelle. Les nouveaux noms et la probabilité 1/100000 sont des propositions à valider, pas des décisions figées.
+- Faire respecter le canon narratif et la cohérence visuelle. Les nouveaux noms restent des propositions à valider. Décisions validées le 2026-12-12 : Legend débloqué de façon garantie par la quête secrète, tirage 1/100000 configurable en possibilité supplémentaire; Y = attaque spéciale; B = garde maintenue + parade au timing; plateforme supérieure accessible au double saut.
+- Ne jamais écrire de révélation narrative (SECRET) dans le dépôt public : la demander à l'orchestrateur.
 - Signaler les dépendances et conflits entre agents, garder les PR ciblées.
 - Fermer les issues uniquement après fusion et vérification des critères.
 

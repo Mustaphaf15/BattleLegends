@@ -52,11 +52,20 @@ func run_tests() -> void:
     check(frost.animation_state == "Idle", "Landing must return to Idle")
     # Temporary visual attack must be callable from UI and keyboard with baseline distance-based damage.
     # S1 contract: touch actions fire on press (button_down), not on release.
-    arena.get_node("Interface/Attack").button_down.emit()
-    arena.get_node("Interface/Attack").button_up.emit()
+    # #6: the provisional Button was replaced by the multitouch X button (touch_controls.gd).
+    var touch_controls = arena.get_node("Interface/TouchControls")
+    touch_controls.show()
+    var finger := InputEventScreenTouch.new()
+    finger.index = 1
+    finger.position = touch_controls.button_centers[&"x"]
+    finger.pressed = true
+    touch_controls.handle_input_event(finger)
+    finger = finger.duplicate()
+    finger.pressed = false
+    touch_controls.handle_input_event(finger)
     for frame in range(2):
         await physics_frame
-    check(frost.animation_state == "Attack", "Touch attack Button must trigger Attack")
+    check(frost.animation_state == "Attack", "Touch X button must trigger Attack")
     var before_restart: float = frost.action_time
     frost.request_attack()
     check(is_equal_approx(before_restart, frost.action_time), "Repeated attacks must not restart the active animation")

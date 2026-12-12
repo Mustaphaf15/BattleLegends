@@ -78,6 +78,9 @@ func try_bounce(body: CharacterBody3D) -> bool:
     if body.get("defeated_state") == true or body.get("match_active") == false:
         return false
     body.velocity.y = bounce_speed
+    # S1 #5: a spring bounce gives the air jump back (COMBAT_SPEC §3.3).
+    if body.has_method("_movement_restore_air_jumps"):
+        body._movement_restore_air_jumps()
     occupants[id] = true
     last_bounce[id] = elapsed
     bounce_count += 1
