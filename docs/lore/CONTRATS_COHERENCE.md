@@ -108,14 +108,14 @@ Résultat attendu : aucune ligne, sauf l'occurrence connue de `Legend/Auren` dan
 
 ## 6. Incohérences détectées dans l'existant
 
-> Signalées par l'audit narratif. I-01, I-02 (en partie) et I-05 ont été tranchées par le propriétaire le 2026-12-12 ; les autres attendent une décision. Aucune modification de code n'est faite par cette PR.
+> Signalées par l'audit narratif. I-01, I-02, I-04 et I-05 ont été tranchées par le propriétaire le 2026-12-12 ; les autres attendent une décision. Aucune modification de code n'est faite par cette PR.
 
 | ID | Sujet | Constat (sources) | Question au propriétaire |
 |---|---|---|---|
 | I-01 | Probabilité de Legend | ✅ **TRANCHÉ (2026-12-12)** : **1/100 000** par victoire éligible, configurable. Le 1/600 000 de `scripts/arena.gd:103` (référence 2D historique) et du README initial est obsolète et ne fait pas référence. | — (implémentation : #19) |
-| I-02 | Voie(s) de déblocage | ✅ **TRANCHÉ en partie (2026-12-12)** : quête des Quatre Sceaux = voie **garantie** ; tirage 1/100 000 = possibilité **supplémentaire**, ne remplace pas la quête. ⏳ Reste ouvert : sort de la voie « 1 000 000 de kills » du README initial. | Conserver ou abandonner la voie « million » ? |
+| I-02 | Voie(s) de déblocage | ✅ **TRANCHÉ (2026-12-12)** : quête des Quatre Sceaux = voie **garantie** ; tirage 1/100 000 = possibilité **supplémentaire**, ne remplace pas la quête ; la voie « 1 000 000 de kills » du README initial est **définitivement abandonnée**. | — |
 | I-03 | Tirage hors de la scène active | Le tirage n'existe que dans la référence 2D (`scripts/arena.gd`). La scène principale 3D (`scripts/arena_3d.gd`) n'a aucun tirage. `legend_unlock.gd` renvoie vers `scenes/arena.tscn` (2D) via « RETOUR AU COMBAT ». | À traiter par #19 ; confirmer que le retour doit viser la scène 3D. |
-| I-04 | Unité de comptage | « kills » (README) vs « victoires éligibles » (#17, #19). | Compte-t-on des KO, des victoires, des victoires éligibles ? |
+| I-04 | Unité de comptage | ✅ **TRANCHÉ (2026-12-12)** : le tirage se fait **par victoire éligible** ; aucun compteur de kills (voie abandonnée). La définition exacte d'une victoire éligible relève de #17. | — |
 | I-05 | Secrets dans un dépôt public | ✅ **TRANCHÉ (2026-12-12)** : les révélations SECRET sont retirées de la documentation publique et conservées dans un document privé hors dépôt. Déjà publics et non purgés : « Legend/Auren », « Néant » (roadmap), titre de #18 « Quête secrète des Quatre Sceaux et Luna », cartons « THE AWAKENING / HELLO, MASTER. » (`legend_unlock.gd`), commit `8de45c5` de cette branche. Purge d'historique non autorisée. | — |
 | I-06 | Statut des noms | La roadmap qualifie l'univers de « canon narratif proposé à formaliser en S0 » ; `AGENTS.md` : « les nouveaux noms […] sont des propositions à valider ». | Les noms Aetheria, Éther, Cœur des Légendes, les cinq royaumes, Zephyr, Terra, Luna, Auren, Néant sont-ils définitivement approuvés ? |
 | I-07 | Langue de l'UI | 2D en anglais (« VICTORY! TAP TO RESTART », « DEFEAT! TAP TO RESTART », « PARRY! », « HIT! », « ROUND START! », « BOT HIT! », « MODE: ARROWS ») ; 3D en français (« VICTOIRE ! », « DÉFAITE ! », « REJOUER », « SAUT », « X ATTAQUE », « RÉFÉRENCE 2D ») ; écran Legend en anglais avec bouton français « RETOUR AU COMBAT ». | Langue cible (FR, EN, ou localisation) ; les cartons de la cinématique restent-ils en anglais comme choix stylistique ? |
@@ -134,7 +134,7 @@ Résultat attendu : aucune ligne, sauf l'occurrence connue de `Legend/Auren` dan
 
 1. Approuver ou modifier les noms de la roadmap (I-06) et les épithètes proposées (§2.3).
 2. ~~Probabilité du tirage Legend (I-01)~~ — tranché : 1/100 000, configurable.
-3. Voie « million de kills » et unité de comptage (reste de I-02, I-04) ; quête garantie + tirage supplémentaire tranchés.
+3. ~~Voie « million de kills » et unité de comptage (I-02, I-04)~~ — tranché : voie abandonnée, tirage par victoire éligible.
 4. Mapping royaume ↔ élément ↔ personnage (BIBLE §2.4), dont le cas Thaloria et le royaume sans sceau (I-15).
 5. Nature de Luna (I-14) et de Legend/Auren (I-16).
 6. Langue de l'UI et formes exactes des répliques (I-07, I-08, I-09, I-10, I-11).
