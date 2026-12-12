@@ -1,6 +1,12 @@
-[gd_resource type="Resource" script_class="FighterStats" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="FighterStats" load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/fighter/fighter_stats.gd" id="1"]
+[ext_resource type="Resource" path="res://data/attacks/frost/x1.tres" id="atk_x1"]
+[ext_resource type="Resource" path="res://data/attacks/frost/x2.tres" id="atk_x2"]
+[ext_resource type="Resource" path="res://data/attacks/frost/x3.tres" id="atk_x3"]
+[ext_resource type="Resource" path="res://data/attacks/frost/up.tres" id="atk_up"]
+[ext_resource type="Resource" path="res://data/attacks/frost/down.tres" id="atk_down"]
+[ext_resource type="Resource" path="res://data/attacks/frost/air.tres" id="atk_air"]
 
 [resource]
 script = ExtResource("1")
@@ -25,3 +31,14 @@ attack_interval = 0.65
 attack_windup = 0.14
 hitstun = 0.35
 recoil_speed = 3.0
+attack_x1 = ExtResource("atk_x1")
+attack_x2 = ExtResource("atk_x2")
+attack_x3 = ExtResource("atk_x3")
+attack_up = ExtResource("atk_up")
+attack_down = ExtResource("atk_down")
+attack_air = ExtResource("atk_air")
+attack_buffer_ticks = 6
+attack_direction_threshold = 0.5
+hitstun_decay_ticks = 2
+hitstun_decay_min_ticks = 8
+combo_reset_actionable_ticks = 10
