@@ -1,0 +1,147 @@
+extends Node
+## FighterMotor (issue #7, M2) : course, saut, coyote, tampon, double saut, saut court,
+## gravité, plateformes traversables, rebond de champignon, plan Z.
+## Extrait tel quel de fighter_3d.gd (`_apply_movement` et `_movement_*`, #5).
+## Le corps est le parent (CharacterBody3D) ; les réglages viennent de sa copie `stats`.
+## Pas de _physics_process : la façade appelle tick() dans un ordre fixe (plan §2.5).
+
+const FighterInput = preload("res://scripts/input/fighter_input.gd")
+const OneWayPlatform = preload("res://scripts/one_way_platform.gd")
+
+var air_jumps_left := 1
+## Recul horizontal après un coup (écrit par le combat, amorti ici).
+var recoil := 0.0
+var air_ticks := 0
+var coyote_open := false
+var buffer_age := -1
+var jump_cut_armed := false
+var drop_platform: Node3D
+var drop_ticks := 0
+
+var body: CharacterBody3D:
+    get: return get_parent() as CharacterBody3D
+
+## Order per tick: timers -> jump/drop intent -> horizontal -> gravity -> one-way
+## filtering (with this tick's velocity) -> move_and_slide.
+func tick(intent: FighterInput.Frame, delta: float) -> void:
+    var fighter := body
+    var stats: Resource = fighter.stats
+    var on_floor := fighter.is_on_floor()
+    if on_floor:
+        air_ticks = 0
+        coyote_open = true
+        air_jumps_left = stats.max_air_jumps
+    else:
+        air_ticks += 1
+    if buffer_age >= 0:
+        buffer_age += 1
+        if buffer_age > stats.jump_buffer_ticks:
+            buffer_age = -1
+    var jump_pressed := intent.is_pressed(FighterInput.JUMP)
+    if jump_pressed:
+        var platform := _one_way_under_feet() if on_floor and intent.move.y < stats.drop_axis_threshold else null
+        if platform != null:
+            _start_drop(platform)
+            on_floor = false
+        else:
+            buffer_age = 0
+    if buffer_age >= 0:
+        _try_jump(jump_pressed, on_floor)
+    # Short hop: releasing A during the ascent of an input jump cuts vy once.
+    # A same-tick tap (AI, tests, legacy adapter) keeps the full jump.
+    if jump_cut_armed and intent.is_released(FighterInput.JUMP) and not jump_pressed and fighter.velocity.y > 0.0:
+        fighter.velocity.y *= stats.jump_release_multiplier
+        jump_cut_armed = false
+    fighter.velocity.x = clampf(intent.move.x, -1.0, 1.0) * stats.move_speed + recoil
+    recoil = move_toward(recoil, 0.0, delta * 18.0)
+    if not on_floor:
+        fighter.velocity.y = maxf(fighter.velocity.y - stats.gravity * delta, -stats.max_fall_speed)
+    if fighter.velocity.y <= 0.0:
+        jump_cut_armed = false
+    fighter.velocity.z = 0.0
+    _update_one_way(delta)
+    fighter.move_and_slide()
+    fighter.global_position.z = 0.0
+    if fighter.is_on_floor():
+        air_jumps_left = stats.max_air_jumps
+    # Temporary safety reset until the Smash match rules are introduced.
+    if fighter.global_position.y < -8.0:
+        fighter.global_position = fighter.spawn_position
+        fighter.velocity = Vector3.ZERO
+        reset()
+
+## Ground jump (floor or coyote) has priority; otherwise a fresh press in the air
+## spends an air jump. A buffered press waits for the landing.
+func _try_jump(pressed_now: bool, on_floor: bool) -> void:
+    var fighter := body
+    var stats: Resource = fighter.stats
+    var coyote: bool = coyote_open and air_ticks <= stats.coyote_ticks and fighter.velocity.y <= 0.1
+    if on_floor or coyote:
+        fighter.velocity.y = maxf(fighter.velocity.y, stats.jump_speed)
+        air_jumps_left = stats.max_air_jumps
+    elif pressed_now and air_jumps_left > 0:
+        fighter.velocity.y = stats.double_jump_speed
+        air_jumps_left -= 1
+    else:
+        return
+    buffer_age = -1
+    coyote_open = false
+    jump_cut_armed = true
+
+## Called by spring mushrooms: a bounce gives the air jump back (D9).
+func on_spring_bounce() -> void:
+    air_jumps_left = body.stats.max_air_jumps
+    coyote_open = false
+    jump_cut_armed = false
+
+func reset() -> void:
+    air_jumps_left = body.stats.max_air_jumps
+    air_ticks = 0
+    coyote_open = false
+    buffer_age = -1
+    jump_cut_armed = false
+    drop_platform = null
+    drop_ticks = 0
+
+func _start_drop(platform: Node3D) -> void:
+    drop_platform = platform
+    drop_ticks = body.stats.drop_through_ticks
+    buffer_age = -1
+    coyote_open = false
+    jump_cut_armed = false
+
+## One-way platform currently supporting the feet, or null (full floor, air).
+func _one_way_under_feet() -> Node3D:
+    var fighter := body
+    var foot_half := _foot_half_width()
+    for platform in get_tree().get_nodes_in_group(OneWayPlatform.GROUP):
+        if absf(fighter.global_position.y - platform.surface_top()) <= 0.05 \
+                and absf(fighter.global_position.x - OneWayPlatform.box_center_x(platform)) < platform.surface_half_width() + foot_half:
+            return platform
+    return null
+
+func _foot_half_width() -> float:
+    var foot := body.get_node_or_null("FootShape") as CollisionShape3D
+    if foot != null and foot.shape is BoxShape3D:
+        return (foot.shape as BoxShape3D).size.x * 0.5
+    return 0.3
+
+## Decides, for this fighter and this tick, which one-way platforms are solid.
+## Rising (vy > 0.1) or feet under the top minus tolerance: pass through.
+## Descending with the feet at/above the top: solid (the shape sweep lands it).
+func _update_one_way(delta: float) -> void:
+    var fighter := body
+    var stats: Resource = fighter.stats
+    if drop_ticks > 0:
+        drop_ticks -= 1
+    var feet := fighter.global_position.y
+    var tolerance := maxf(stats.one_way_min_tolerance, -fighter.velocity.y * delta + 0.02)
+    for platform in get_tree().get_nodes_in_group(OneWayPlatform.GROUP):
+        var top: float = platform.surface_top()
+        var passing := fighter.velocity.y > 0.1 or feet < top - tolerance
+        if platform == drop_platform:
+            if drop_ticks > 0 and feet >= top - stats.drop_through_depth:
+                passing = true
+            else:
+                drop_platform = null
+        platform.set_pass_through(fighter, passing)

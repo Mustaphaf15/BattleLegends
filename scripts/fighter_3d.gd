@@ -3,6 +3,7 @@ extends CharacterBody3D
 const FighterInput = preload("res://scripts/input/fighter_input.gd")
 const OneWayPlatform = preload("res://scripts/one_way_platform.gd")
 const FighterStatsScript = preload("res://scripts/fighter/fighter_stats.gd")
+const FighterMotorScript = preload("res://scripts/fighter/fighter_motor.gd")
 
 signal attack_started(fighter)
 signal special_started(fighter)
@@ -91,15 +92,27 @@ var attack_pending := false
 var ai_jump_cooldown := 0.0
 var ai_takeoff_x := INF
 var ai_step_platform: StaticBody3D
-var recoil := 0.0
-## Movement state (#5).
-var air_jumps_left := 1
-var _movement_air_ticks := 0
-var _movement_coyote_open := false
-var _movement_buffer_age := -1
-var _movement_jump_cut_armed := false
-var _movement_drop_platform: Node3D
-var _movement_drop_ticks := 0
+## Mouvement (#5) : composant FighterMotor, nœud enfant « Motor » (M2).
+var motor: FighterMotorScript:
+    get:
+        if _motor == null:
+            _motor = get_node_or_null(^"Motor")
+            if _motor == null:
+                _motor = FighterMotorScript.new()
+                _motor.name = "Motor"
+                add_child(_motor)
+        return _motor
+var _motor: FighterMotorScript
+## Proxys historiques (tests, champignon) vers l'état du Motor.
+var recoil: float:
+    get: return motor.recoil
+    set(value): motor.recoil = value
+var air_jumps_left: int:
+    get: return motor.air_jumps_left
+    set(value): motor.air_jumps_left = value
+var _movement_jump_cut_armed: bool:
+    get: return motor.jump_cut_armed
+    set(value): motor.jump_cut_armed = value
 
 func _ready() -> void:
     $Body.hide()
@@ -279,121 +292,13 @@ func _apply_actions(intent: FighterInput.Frame) -> void:
     if intent.is_held(FighterInput.GUARD) and (action_state == "" or action_state == "Block"):
         request_pose("Block", 0.1)
 
-## PHYSICS/MOVEMENT domain (#5): run, jump, gravity, platforms.
-## Order per tick: timers -> jump/drop intent -> horizontal -> gravity -> one-way
-## filtering (with this tick's velocity) -> move_and_slide.
+## PHYSICS/MOVEMENT domain (#5): délégué au FighterMotor (M2).
 func _apply_movement(intent: FighterInput.Frame, delta: float) -> void:
-    var on_floor := is_on_floor()
-    if on_floor:
-        _movement_air_ticks = 0
-        _movement_coyote_open = true
-        air_jumps_left = max_air_jumps
-    else:
-        _movement_air_ticks += 1
-    if _movement_buffer_age >= 0:
-        _movement_buffer_age += 1
-        if _movement_buffer_age > jump_buffer_ticks:
-            _movement_buffer_age = -1
-    var jump_pressed := intent.is_pressed(FighterInput.JUMP)
-    if jump_pressed:
-        var drop_platform := _movement_one_way_under_feet() if on_floor and intent.move.y < drop_axis_threshold else null
-        if drop_platform != null:
-            _movement_start_drop(drop_platform)
-            on_floor = false
-        else:
-            _movement_buffer_age = 0
-    if _movement_buffer_age >= 0:
-        _movement_try_jump(jump_pressed, on_floor)
-    # Short hop: releasing A during the ascent of an input jump cuts vy once.
-    # A same-tick tap (AI, tests, legacy adapter) keeps the full jump.
-    if _movement_jump_cut_armed and intent.is_released(FighterInput.JUMP) and not jump_pressed and velocity.y > 0.0:
-        velocity.y *= jump_release_multiplier
-        _movement_jump_cut_armed = false
-    velocity.x = clampf(intent.move.x, -1.0, 1.0) * move_speed + recoil
-    recoil = move_toward(recoil, 0.0, delta * 18.0)
-    if not on_floor:
-        velocity.y = maxf(velocity.y - gravity * delta, -max_fall_speed)
-    if velocity.y <= 0.0:
-        _movement_jump_cut_armed = false
-    velocity.z = 0.0
-    _movement_update_one_way(delta)
-    move_and_slide()
-    global_position.z = 0.0
-    if is_on_floor():
-        air_jumps_left = max_air_jumps
-    # Temporary safety reset until the Smash match rules are introduced.
-    if global_position.y < -8.0:
-        global_position = spawn_position
-        velocity = Vector3.ZERO
-        _movement_reset()
+    motor.tick(intent, delta)
 
-## Ground jump (floor or coyote) has priority; otherwise a fresh press in the air
-## spends an air jump. A buffered press waits for the landing.
-func _movement_try_jump(pressed_now: bool, on_floor: bool) -> void:
-    var coyote := _movement_coyote_open and _movement_air_ticks <= coyote_ticks and velocity.y <= 0.1
-    if on_floor or coyote:
-        velocity.y = maxf(velocity.y, jump_speed)
-        air_jumps_left = max_air_jumps
-    elif pressed_now and air_jumps_left > 0:
-        velocity.y = double_jump_speed
-        air_jumps_left -= 1
-    else:
-        return
-    _movement_buffer_age = -1
-    _movement_coyote_open = false
-    _movement_jump_cut_armed = true
-
-## Called by spring mushrooms: a bounce gives the air jump back.
+## Called by spring mushrooms (mushroom.gd): a bounce gives the air jump back.
 func _movement_restore_air_jumps() -> void:
-    air_jumps_left = max_air_jumps
-    _movement_coyote_open = false
-    _movement_jump_cut_armed = false
+    motor.on_spring_bounce()
 
 func _movement_reset() -> void:
-    air_jumps_left = max_air_jumps
-    _movement_air_ticks = 0
-    _movement_coyote_open = false
-    _movement_buffer_age = -1
-    _movement_jump_cut_armed = false
-    _movement_drop_platform = null
-    _movement_drop_ticks = 0
-
-func _movement_start_drop(platform: Node3D) -> void:
-    _movement_drop_platform = platform
-    _movement_drop_ticks = drop_through_ticks
-    _movement_buffer_age = -1
-    _movement_coyote_open = false
-    _movement_jump_cut_armed = false
-
-## One-way platform currently supporting the feet, or null (full floor, air).
-func _movement_one_way_under_feet() -> Node3D:
-    var foot_half := _movement_foot_half_width()
-    for platform in get_tree().get_nodes_in_group(OneWayPlatform.GROUP):
-        if absf(global_position.y - platform.surface_top()) <= 0.05 \
-                and absf(global_position.x - OneWayPlatform.box_center_x(platform)) < platform.surface_half_width() + foot_half:
-            return platform
-    return null
-
-func _movement_foot_half_width() -> float:
-    var foot := get_node_or_null("FootShape") as CollisionShape3D
-    if foot != null and foot.shape is BoxShape3D:
-        return (foot.shape as BoxShape3D).size.x * 0.5
-    return 0.3
-
-## Decides, for this fighter and this tick, which one-way platforms are solid.
-## Rising (vy > 0.1) or feet under the top minus tolerance: pass through.
-## Descending with the feet at/above the top: solid (the shape sweep lands it).
-func _movement_update_one_way(delta: float) -> void:
-    if _movement_drop_ticks > 0:
-        _movement_drop_ticks -= 1
-    var feet := global_position.y
-    var tolerance := maxf(one_way_min_tolerance, -velocity.y * delta + 0.02)
-    for platform in get_tree().get_nodes_in_group(OneWayPlatform.GROUP):
-        var top: float = platform.surface_top()
-        var passing := velocity.y > 0.1 or feet < top - tolerance
-        if platform == _movement_drop_platform:
-            if _movement_drop_ticks > 0 and feet >= top - drop_through_depth:
-                passing = true
-            else:
-                _movement_drop_platform = null
-        platform.set_pass_through(self, passing)
+    motor.reset()
