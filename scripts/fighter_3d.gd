@@ -233,6 +233,9 @@ func _physics_process(delta: float) -> void:
     var intent: FighterInput.Frame = input.consume()
     if not can_act:
         intent = FighterInput.Frame.new()
+        # Losing control (stun, KO, end of round) also ends variable-jump control:
+        # the release edge is not seen while stunned, so never leave the cut armed.
+        _movement_jump_cut_armed = false
     _apply_actions(intent)
     _apply_movement(intent, delta)
     update_visual(delta)
