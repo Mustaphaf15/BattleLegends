@@ -4,7 +4,7 @@
 
 ## Vision et périmètre
 Jeu de combat 2,5D fantasy mystérieux et épique sous Godot 4.4.1, Android prioritaire. Combat équilibré, accessible, avec combos, spéciaux, garde et parade. Univers Aetheria, Éther et Cœur des Légendes; royaumes Nivareth/Vulkhar/Aeralis/Thaloria/Elyndor; Frost, Cinder Warden, Zephyr, Terra, Luna, Legend/Auren, Néant. **Canon narratif proposé à formaliser en S0**, pas encore une implémentation.
-Contrôles cible : A saut/double saut, X attaque et combos, Y spécial directionnel, B garde maintenue/parade au timing, joystick analogique. Survival = PV, Smash = éjection. Legend : quête secrète garantie; chance aléatoire 1/100000 **proposition non validée**, à rendre configurable. Ne pas remplacer la quête par un RNG.
+Contrôles cible : A saut/double saut, X attaque et combos, Y spécial directionnel, B garde maintenue/parade au timing, joystick analogique. Survival = PV, Smash = éjection. Legend : quête secrète garantie; chance aléatoire **1/100000 validée le 2026-12-12**, configurable, en possibilité supplémentaire. Ne pas remplacer la quête par un RNG. **Décisions validées le 2026-12-12** : Y = attaque spéciale; B = garde maintenue et parade au timing; plateforme supérieure accessible depuis le sol grâce au double saut. Les révélations narratives (SECRET) sont tenues hors dépôt public.
 
 ## Tableau de pilotage
 | Sprint | But | Issues | Gate de sortie |
