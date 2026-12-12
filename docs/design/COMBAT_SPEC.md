@@ -336,9 +336,17 @@ Référence actuelle : KO minimal 5,3 s (Frost), avantage sur hit −9 f → BAL
 
 ---
 
-## 12. Décisions en attente (propriétaire)
+## 12. Décisions du propriétaire
 
-1. Y passe de « parade » (2D) à « spécial » et la parade passe sur B au timing — conforme à la roadmap, à confirmer.
+### Validées le 2026-12-12 (font référence)
+
+- **Y = attaque spéciale** ; **B = garde maintenue et parade au timing** (le « parry (Y) » de la référence 2D est historique).
+- **La plateforme supérieure (UpperPlatform) doit être accessible depuis le sol grâce au double saut** : invariant à tester en headless (#5). Avec les valeurs proposées (§3.1), 4,07 m disponibles pour un dénivelé de 2,75 m.
+- Legend : voie garantie par la quête + tirage 1/100 000 configurable en possibilité supplémentaire (hors périmètre de ce document, voir #18/#19).
+
+### En attente
+
+1. ~~Y spécial / parade sur B~~ — validé ci-dessus.
 2. Descente volontaire : bas + A (proposé) ou bas maintenu.
 3. Gravité de descente > montée (1,3) : oui/non après playtest.
 4. Pénalité de sortie de zone en Survival (−15 PV).
