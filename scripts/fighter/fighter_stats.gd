@@ -34,6 +34,51 @@ class_name FighterStats
 @export var attack_windup := 0.14
 @export var hitstun := 0.35
 @export var recoil_speed := 3.0
+## Spéciaux Y (#10, COMBAT_SPEC §9). Valeurs PROPOSITION. Un emplacement vide se replie
+## sur data/specials/<id>/<emplacement>.tres.
+@export_group("Specials")
+## Seuil du stick pour choisir la direction d'un spécial (haut/bas priment si |y| ≥ |x|).
+@export_range(0.1, 1.0) var special_axis_threshold := 0.5
+@export var special_neutral: Resource
+@export var special_side: Resource
+@export var special_up: Resource
+@export var special_down: Resource
+## Garde, parade et Perfect Punish (#9, COMBAT_SPEC §8). Valeurs PROPOSITION, en ticks (60 Hz).
+@export_group("Guard")
+## Garde active ce nombre de ticks après la pression de B (au sol uniquement).
+@export var guard_startup_ticks := 2
+## B relâché : retour au neutre après ce nombre de ticks.
+@export var guard_release_ticks := 4
+@export var guard_meter_max := 100.0
+## Coût d'un coup gardé = dégâts du coup × ce facteur.
+@export var guard_cost_per_damage := 3.0
+## Régénération de la jauge (par seconde), après guard_regen_delay_ticks sans coup gardé.
+@export var guard_regen_per_second := 20.0
+@export var guard_regen_delay_ticks := 45
+## Jauge à 0 : Guard-Broken pendant ce nombre de ticks, puis jauge remise à cette valeur.
+@export var guard_break_ticks := 60
+@export var guard_meter_after_break := 100.0
+## Recul en garde = knockback.x du coup × ce facteur.
+@export var guard_pushback_ratio := 0.5
+## Parry-Window : les N premiers ticks après une pression éligible de B.
+@export var parry_window_ticks := 6
+@export var parry_hitstop_ticks := 8
+## Attaquant paré : Parry-Stunned pendant ce nombre de ticks.
+@export var parry_stun_ticks := 45
+## Anti-spam : une nouvelle fenêtre exige B relâché depuis au moins ce nombre de ticks.
+@export var parry_rearm_ticks := 20
+## Durée de la pose Parry après une parade réussie (si B reste maintenu).
+@export var parry_pose_ticks := 12
+## Projectile paré : le tireur est-il Parry-Stunned ? (PROPOSITION : non, pas de renvoi.)
+@export var parry_stuns_projectile_shooter := false
+## Perfect Punish : N-ième X de la chaîne × multiplicateur, éjection, dégâts plafonnés.
+@export var perfect_punish_hits := 4
+@export var perfect_punish_multiplier := 1.5
+@export var perfect_punish_damage_cap := 25
+## Vitesse d'éjection du dernier coup (x orienté par le coup), m/s.
+@export var perfect_punish_eject := Vector2(6.0, 7.0)
+## Victime d'un Perfect Punish : immunité au Parry-Stunned (3 s).
+@export var perfect_punish_immunity_ticks := 180
 @export_group("Attacks")
 ## #8 (COMBAT_SPEC §6) : attaques normales du personnage (AttackData, ticks à 60 Hz).
 ## X1-X2-X3 au sol (annulations par AttackData.cancel_into), Haut+X, Bas+X, X aérien.

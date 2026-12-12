@@ -80,7 +80,7 @@ update_visual(delta)
 | Guard (#9) | `tick(intent)`, `blocks_actions() -> bool`, `is_guarding() -> bool`, `resolve_incoming(hit) -> int`, `modify_outgoing(hit)`, `on_hit_landed(hit)`, `on_parried(hit)`, `on_damaged(hit)`, `reset()` | Combat uniquement |
 | Specials (#10) | `try_start(intent) -> bool`, `tick(delta)`, `is_busy() -> bool`, `on_interrupted(hit)`, `reset()` | Combat uniquement |
 | Combat (#8) | `deliver_hit(cible, hit) -> int`, `receive_hit_info(hit) -> int`, `apply_stun(ticks, pose)`, `request_pose(pose, durée)`, `hitstop_ticks`, signaux `hit_resolved`, `hit_received`, `health_changed`, `attack_started`, `special_started`, `defeated` | Façade, Guard, Specials |
-| Motor (#5, gelé) | `launch(vitesse: Vector2, lock_ticks)` : vitesse imposée, horizontale tenue `lock_ticks` ticks (dash, éjection) ; `apply_recoil(vx)` | Façade, Specials |
+| Motor (#5, gelé) | `launch(vitesse: Vector2, lock_ticks)` : vitesse imposée, horizontale tenue `lock_ticks` ticks (dash, éjection) ; `apply_recoil(vx)` ; `speed_multiplier()` : la vitesse de course est multipliée à chaque tick par `specials.move_speed_multiplier()` (statuts, par exemple ralenti de #10). `stats` n'est jamais modifié à l'exécution. | Façade, Specials |
 
 Les composants Guard et Specials accèdent au combattant par `combat.body` et à l'adversaire par `combat.body.opponent`. Ils écrivent l'état commun **uniquement** par l'API du Combat (`apply_stun`, `request_pose`, `deliver_hit`), jamais directement dans `health`.
 

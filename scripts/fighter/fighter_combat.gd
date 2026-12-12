@@ -41,9 +41,11 @@ var defeated_state := false
 ## Hitstop (S2 contract): while > 0 the façade freezes this fighter for that many ticks.
 var hitstop_ticks := 0
 
-## Stun (hitstun, Parry-Stunned…) en ticks. Le combattant reste inactif pendant
-## exactement `stun_ticks` de ses propres ticks après le coup : le premier tick qui suit
-## la pose du stun ne décrémente pas (indépendant de l'ordre de traitement des nœuds).
+## Stun (hitstun, Parry-Stunned…) en ticks.
+## - Hitstun d'un coup : la cible reste inactive pendant exactement `hitstun` de ses
+##   propres ticks après le coup (le premier tick qui suit ne décrémente pas), quel que
+##   soit l'ordre de traitement ; c'est la base de l'avantage de frame de la spec §6.
+## - apply_stun() et le proxy stun_time : libre au N-ième tick propre (sémantique S1/#9).
 var stun_ticks := 0
 var _stun_fresh := false
 ## Proxy historique en secondes (façade, tests, composants).
@@ -51,7 +53,7 @@ var stun_time: float:
     get: return stun_ticks / float(CombatTypes.TICK_RATE)
     set(value):
         stun_ticks = CombatTypes.seconds_to_ticks(value)
-        _stun_fresh = stun_ticks > 0
+        _stun_fresh = false
 
 ## Pose d'action (Attack, Block, Parry, Hit, KO), en ticks.
 var action_state := ""
@@ -204,12 +206,28 @@ func request_pose(pose: String, duration: float) -> void:
     if pose in ["Attack", "Block", "Parry", "Hit", "KO"]:
         _set_pose(pose, _pose_ticks(duration))
 
-## Fait expirer la pose d'action, un tick par tick de jeu (delta 0 pendant le hitstop).
+## Fait expirer la pose d'action : `delta` converti en ticks (1 tick par tick de jeu,
+## 0 pendant le hitstop ; advance_action(action_time) l'efface d'un coup).
 func advance_action(delta: float) -> void:
     if delta > 0.0 and action_ticks > 0:
-        action_ticks -= 1
+        action_ticks = maxi(action_ticks - maxi(ceili(delta * CombatTypes.TICK_RATE - 0.001), 1), 0)
     if action_ticks <= 0:
         action_state = ""
+
+## Efface la pose d'action (#9 : fin de la pose Block).
+func clear_pose() -> void:
+    action_state = ""
+    action_ticks = 0
+
+## true pendant la startup, l'active ou la recovery d'une attaque normale.
+func is_busy() -> bool:
+    return current_attack != null
+
+## Une nouvelle action (X, Y, garde) peut démarrer : match actif, pas KO, pas étourdi,
+## aucune attaque, landing lag, spécial ni pose d'action en cours.
+func can_start_action() -> bool:
+    return can_act() and not is_attacking() and not specials.is_busy() \
+            and (action_ticks <= 0 or action_state == "")
 
 ## Legacy API (bot, tests): a plain hit with the fighter's S1 hitstun and recoil.
 func receive_hit(damage: int, direction: float) -> void:
@@ -242,6 +260,11 @@ func receive_hit_info(hit: HitInfo) -> int:
     var fighter := body
     var result: int = CombatTypes.Result.IGNORED
     if fighter.match_active and not defeated_state:
+        # Hitstun decay (hors API héritée sans attaquant) : −2 f par coup consécutif,
+        # appliqué AVANT la garde, qui garde le dernier mot (Parry-Stunned de #9).
+        if hit.attacker != null:
+            var floor_ticks := mini(hit.hitstun, fighter.stats.hitstun_decay_min_ticks)
+            hit.hitstun = maxi(hit.hitstun - fighter.stats.hitstun_decay_ticks * combo_hits_taken, floor_ticks)
         result = guard.resolve_incoming(hit)
     match result:
         CombatTypes.Result.HIT:
@@ -261,9 +284,11 @@ func receive_hit_info(hit: HitInfo) -> int:
 func apply_stun(ticks: int, pose := "Hit") -> void:
     if defeated_state or ticks <= 0:
         return
+    # Sémantique S1/#9 : le combattant redevient libre à son `ticks`-ième tick propre
+    # (pas de tick « frais », contrairement au hitstun d'un coup).
     if ticks > stun_ticks:
         stun_ticks = ticks
-        _stun_fresh = true
+        _stun_fresh = false
     _cancel_attack()
     _set_pose(pose, stun_ticks)
 
@@ -467,10 +492,6 @@ func _take_damage(hit: HitInfo, damage: int, stagger: bool) -> void:
         _cancel_attack()
         guard.on_damaged(hit)
         specials.on_interrupted(hit)
-        # Hitstun decay (hors API héritée sans attaquant) : −2 f par coup consécutif.
-        if hit.attacker != null:
-            var floor_ticks := mini(hit.hitstun, fighter.stats.hitstun_decay_min_ticks)
-            hit.hitstun = maxi(hit.hitstun - fighter.stats.hitstun_decay_ticks * combo_hits_taken, floor_ticks)
         combo_hits_taken += 1
         actionable_before_last_hit = _actionable_streak
         _actionable_streak = 0

@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="SpecialData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/special_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"frost_ice_shard"
+display_name = "Éclat de givre"
+kind = 0
+startup = 14
+active = 1
+recovery = 16
+damage = 6
+hitstun = 18
+blockstun = 10
+hitstop = 6
+knockback = Vector2(1.5, 0)
+is_projectile = true
+hitbox_center = Vector2(0, 0)
+hitbox_size = Vector2(0.6, 0.35)
+cooldown_ticks = 120
+pose = "Parry"
+spawn_offset = Vector2(0.7, 1.2)
+projectile_velocity = Vector2(14, 0)
+projectile_gravity = 0.0
+projectile_lifetime = 50
+projectile_hits_world = false
+projectile_style = &"crystal"
+projectile_color = Color(0.55, 0.85, 1, 1)
+slow_ratio = 0.2
+slow_ticks = 90
+chip_ratio = 0.15
+is_special = true

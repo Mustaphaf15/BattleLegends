@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="SpecialData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/special_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"frost_crystal_ascent"
+display_name = "Ascension cristalline"
+kind = 2
+startup = 4
+active = 14
+recovery = 16
+damage = 5
+hitstun = 16
+blockstun = 10
+hitstop = 6
+knockback = Vector2(1, 5)
+hitbox_center = Vector2(0.2, 1.2)
+hitbox_size = Vector2(1.4, 2.0)
+cooldown_ticks = 0
+once_per_air = true
+pose = "Attack"
+launch_velocity = Vector2(0, 13.25)
+chip_ratio = 0.15
+is_special = true
