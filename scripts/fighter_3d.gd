@@ -24,7 +24,8 @@ signal defeated(fighter)
 @export var coyote_ticks := 6
 @export var jump_buffer_ticks := 6
 ## Releasing jump while rising multiplies vy by this (1.0 disables the short hop).
-@export_range(0.0, 1.0) var jump_release_multiplier := 0.5
+## 0.36 gives the validated ~0.6 m short hop when A is released on the first tick (MOV-15).
+@export_range(0.0, 1.0) var jump_release_multiplier := 0.36
 @export var max_fall_speed := 16.0
 ## Down + A on a one-way platform: pass through for this many ticks, or until the
 ## feet are this far under the top, whichever comes first.

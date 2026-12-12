@@ -152,6 +152,6 @@ func test_variable_jump() -> void:
     var short: float = await jump_peak(1)
     print("MOV-15 jump peak held=%.3f tap=%.3f released-at-tick-1=%.3f" % [full, tapped, short])
     check(absf(full - tapped) < 0.01, "Same-tick tap (AI/legacy) must keep the full jump")
-    check(short > 0.4 and short < 0.4 * full, "MOV-15 early release must give a short hop")
+    check(absf(short - 0.6) <= 0.1, "MOV-15 early release must give a short hop of about 0.6 m (got %.3f)" % short)
     var medium: float = await jump_peak(12)
     check(medium > short + 0.2 and medium < full - 0.2, "Release time must modulate the jump height")
