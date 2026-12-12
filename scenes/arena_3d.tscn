@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://scripts/arena_3d.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/fighter_3d.tscn" id="2"]
@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/one_way_platform.gd" id="5"]
 [ext_resource type="PackedScene" path="res://scenes/ui/touch_controls.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="7"]
+[ext_resource type="Material" path="res://scenes/platform_material.tres" id="8"]
 
 [sub_resource type="Environment" id="ArenaEnvironment"]
 background_mode = 1
@@ -29,6 +30,27 @@ roughness = 1.0
 [sub_resource type="BoxMesh" id="BackdropMesh"]
 material = SubResource("BackdropMaterial")
 size = Vector3(32, 17, 0.3)
+
+[sub_resource type="BoxMesh" id="MainPlatformMesh"]
+material = ExtResource("8")
+size = Vector3(18, 1, 4)
+
+[sub_resource type="BoxShape3D" id="MainPlatformShape"]
+size = Vector3(18, 1, 4)
+
+[sub_resource type="BoxMesh" id="UpperPlatformMesh"]
+material = ExtResource("8")
+size = Vector3(4, 0.5, 2)
+
+[sub_resource type="BoxShape3D" id="UpperPlatformShape"]
+size = Vector3(4, 0.5, 2)
+
+[sub_resource type="BoxMesh" id="SidePlatformMesh"]
+material = ExtResource("8")
+size = Vector3(3, 0.4, 2)
+
+[sub_resource type="BoxShape3D" id="SidePlatformShape"]
+size = Vector3(3, 0.4, 2)
 
 [node name="Arena3D" type="Node3D"]
 script = ExtResource("1")
@@ -62,22 +84,42 @@ cast_shadow = 0
 script = ExtResource("4")
 
 [node name="MainPlatform" parent="." instance=ExtResource("3")]
-scale = Vector3(18, 1, 4)
+
+[node name="Mesh" parent="MainPlatform" index="0"]
+mesh = SubResource("MainPlatformMesh")
+
+[node name="CollisionShape3D" parent="MainPlatform" index="1"]
+shape = SubResource("MainPlatformShape")
 
 [node name="UpperPlatform" parent="." instance=ExtResource("3")]
 script = ExtResource("5")
 position = Vector3(0, 3, 0)
-scale = Vector3(4, 0.5, 2)
+
+[node name="Mesh" parent="UpperPlatform" index="0"]
+mesh = SubResource("UpperPlatformMesh")
+
+[node name="CollisionShape3D" parent="UpperPlatform" index="1"]
+shape = SubResource("UpperPlatformShape")
 
 [node name="LeftPlatform" parent="." instance=ExtResource("3")]
 script = ExtResource("5")
 position = Vector3(-5.5, 1.8, 0)
-scale = Vector3(3, 0.4, 2)
+
+[node name="Mesh" parent="LeftPlatform" index="0"]
+mesh = SubResource("SidePlatformMesh")
+
+[node name="CollisionShape3D" parent="LeftPlatform" index="1"]
+shape = SubResource("SidePlatformShape")
 
 [node name="RightPlatform" parent="." instance=ExtResource("3")]
 script = ExtResource("5")
 position = Vector3(5.5, 1.8, 0)
-scale = Vector3(3, 0.4, 2)
+
+[node name="Mesh" parent="RightPlatform" index="0"]
+mesh = SubResource("SidePlatformMesh")
+
+[node name="CollisionShape3D" parent="RightPlatform" index="1"]
+shape = SubResource("SidePlatformShape")
 
 [node name="Frost" parent="." instance=ExtResource("2")]
 position = Vector3(-3.5, 0.6, 0)
@@ -164,4 +206,8 @@ text = "REJOUER"
 
 [node name="PauseMenu" parent="Interface" instance=ExtResource("7")]
 
+[editable path="MainPlatform"]
+[editable path="UpperPlatform"]
+[editable path="LeftPlatform"]
+[editable path="RightPlatform"]
 [editable path="Bot"]
