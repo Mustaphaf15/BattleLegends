@@ -58,7 +58,11 @@ func run_tests() -> void:
     var before_restart: float = frost.action_time
     frost.request_attack()
     check(is_equal_approx(before_restart, frost.action_time), "Repeated attacks must not restart the active animation")
-    animations.advance(0.16)
+    # Deterministic pose check (old check failed ~1/15 runs): the 0.08 s cross-fade only
+    # advances on idle frames, which headless runs may skip between physics frames.
+    # Finish the blend first, then seek to the Attack peak (0.2 s of 0.4 s).
+    animations.advance(0.1)
+    animations.seek(0.2, true)
     check(absf(visual.get_node("Rig/ArmR").rotation.z) > 0.3, "Attack animation must visibly rotate the striking arm")
     for frame in range(30):
         await physics_frame

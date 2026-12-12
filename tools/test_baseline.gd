@@ -28,7 +28,8 @@ func run_tests() -> void:
     arena.arrows = true
     arena.reset_match()
     check(arena.hp == 100 and arena.enemy_hp == 100, "Replay must restore health")
-    check(arena.p == Vector2(300, 570) and arena.enemy == Vector2(950, 570), "Replay must restore positions")
+    # Spawn y follows FLOOR since 224942e (fighters stand on the floor and can jump).
+    check(arena.p == Vector2(300, arena.FLOOR) and arena.enemy == Vector2(950, arena.FLOOR), "Replay must restore positions")
     check(arena.vy == 0 and arena.parry == 0 and arena.stun == 0, "Replay must reset movement and statuses")
     check(arena.combo == 0 and arena.combo_time == 0, "Replay must reset combo")
     check(arena.attack_cd == 0 and arena.bot_cd == 0, "Replay must reset cooldowns")
