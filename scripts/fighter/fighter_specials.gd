@@ -66,6 +66,7 @@ func try_start(intent: FighterInput.Frame) -> bool:
     if data.once_per_air and air_used.get(slot, false):
         return false
     _ensure_connected()
+    combat.chain_protected = false  # agir met fin à la protection anti-reprise
     active = data
     active_slot = slot
     elapsed = 0
