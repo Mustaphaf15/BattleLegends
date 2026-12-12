@@ -208,11 +208,35 @@ Le lanceur `run_tests.sh` s'arrête à la première suite en échec (`set -e` + 
   6. artefacts.
 - Les PR ne déclenchent **aucune** CI : les tests ne tournent qu'après fusion sur `main`.
 - `.github/workflows/android-qa.yml` : après un build `main` réussi, installe l'APK sur un émulateur Android 10 x86_64 (ANGLE), lance l'application, fait une capture et récupère les logs. Ce smoke test ne valide ni le tactile ni les performances (`tools/android_qa.sh:85`).
-- Historique des runs : `gh run list` est vide depuis cet hôte (§3.2).
+- Historique des runs, vérifié par l'API GitHub le 2026-12-12 :
+  - Actions est **activé** sur le dépôt (`allowed_actions: all`) et les deux workflows sont `active` ;
+  - le jeton utilisé a les scopes `repo` et `workflow` ;
+  - pourtant `GET /actions/runs` renvoie **`total_count: 0`** ;
+  - les runs cités dans `docs/SPRINT-v0.2.md` (par ex. `42281965461`) renvoient **404**.
+- Conséquence : les runs historiques ont été supprimés, ou n'appartiennent pas à ce dépôt (recréé le 2026-11-06 ?). Les pushes sur `main` du 2026-11-07 n'ont produit aucun run visible.
+- Causes probables, non vérifiables avec ce jeton :
+  - un blocage au niveau du compte (facturation ou limite de dépenses Actions, compte signalé) ;
+  - une suppression manuelle des runs.
+- À vérifier par le propriétaire dans *Settings → Billing* et *Actions*.
+- **Une liste vide n'est pas une preuve que les tests passent** : depuis `224942e`, `test_baseline` aurait fait échouer le build.
 
 ### 6.4 Export APK
 
-**Non vérifiable localement** : il n'y a ni templates d'export Android, ni SDK, ni JDK sur cet hôte aarch64. Aucun APK n'a été produit ou testé dans cet audit.
+Vérifié ensuite par l'orchestrateur, le 2026-12-11, avec une chaîne locale :
+- un conteneur Docker arm64 avec Temurin 17, le SDK Android 34 (build-tools 34.0.0) et les templates officiels Godot 4.4.1 ;
+- le binaire officiel Godot 4.4.1 pour linux.arm64.
+
+Résultats :
+- **Export de `main` (`50d0b4b`) réussi**.
+- APK signé (debug, v2+v4).
+- Il contient `AndroidManifest.xml`, `classes.dex`, `lib/arm64-v8a/libgodot_android.so` et `assets/project.binary`.
+
+Smoke test sur un conteneur redroid **Android 14 arm64**, profil Google TV, rendu logiciel ANGLE/SwiftShader :
+- installation et lancement OK ;
+- arène 3D rendue ;
+- aucune ligne `ERROR` Godot dans logcat.
+
+Ce conteneur n'est **pas un smartphone**. Le tactile, le multitouch et les performances ne sont pas validés.
 
 ---
 
@@ -249,7 +273,10 @@ Le lanceur `run_tests.sh` s'arrête à la première suite en échec (`set -e` + 
 
 ### Décisions en attente (propriétaire)
 
-- Probabilité Legend : 1/600 000 (code 2D) ou 1/100 000 (PROPOSITION roadmap).
-- Y = parade (code) ou spécial directionnel (roadmap).
-- UpperPlatform volontairement inatteignable depuis le sol (PH11) ?
-- Faut-il que les PR déclenchent une CI de tests (sans export) ?
+Tranchées par le propriétaire le 2026-12-12 :
+- Legend : quête garantie + tirage **1/100 000** configurable, en possibilité supplémentaire.
+- **Y = attaque spéciale** ; **B = garde maintenue + parade au timing**.
+- UpperPlatform **doit être accessible depuis le sol par double saut** (PH11 devient une exigence de #5).
+
+Encore ouvert :
+- Faut-il que les PR déclenchent une CI de tests (sans export) ? À rediscuter après la résolution de l'absence de runs (§6.3).
