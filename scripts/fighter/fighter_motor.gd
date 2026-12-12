@@ -60,7 +60,8 @@ func tick(intent: FighterInput.Frame, delta: float) -> void:
         launch_lock_ticks -= 1
         fighter.velocity.x = launch_velocity_x
     else:
-        fighter.velocity.x = clampf(intent.move.x, -1.0, 1.0) * stats.move_speed * speed_multiplier() + recoil
+        # A dash/launch goes through; otherwise bodies push each other apart.
+        fighter.velocity.x = clampf(intent.move.x, -1.0, 1.0) * stats.move_speed * speed_multiplier() + recoil + body_push_speed()
     recoil = move_toward(recoil, 0.0, delta * 18.0)
     if not on_floor:
         fighter.velocity.y = maxf(fighter.velocity.y - stats.gravity * delta, -stats.max_fall_speed)
@@ -101,6 +102,27 @@ func apply_recoil(speed_x: float) -> void:
     recoil = speed_x
 
 ## Called by spring mushrooms: a bounce gives the air jump back (D9).
+## Retour téléphone (2026-12-12) : les combattants ne se traversent plus. Pas de collision
+## dure entre corps (empilement, blocage sur la tête) : une poussée douce, plus forte que la
+## course (9 > 7 m/s), sépare deux combattants qui se chevauchent à la même hauteur.
+## Sauter par-dessus l'adversaire reste possible (écart vertical >= BODY_PUSH_HEIGHT).
+const BODY_PUSH_WIDTH := 0.7
+const BODY_PUSH_HEIGHT := 1.6
+const BODY_PUSH_SPEED := 9.0
+
+func body_push_speed() -> float:
+    var fighter := body
+    var other = fighter.get("opponent")
+    if other == null or not is_instance_valid(other) or other.defeated_state or fighter.defeated_state:
+        return 0.0
+    var dx: float = fighter.global_position.x - other.global_position.x
+    if absf(dx) >= BODY_PUSH_WIDTH or absf(fighter.global_position.y - other.global_position.y) >= BODY_PUSH_HEIGHT:
+        return 0.0
+    var side := signf(dx)
+    if side == 0.0:
+        side = -1.0 if fighter.get_instance_id() < other.get_instance_id() else 1.0
+    return side * BODY_PUSH_SPEED * (1.0 - absf(dx) / BODY_PUSH_WIDTH)
+
 ## S2 contract: status effects on the run speed (slow from #10), 1.0 without status.
 ## Read every tick, never written into stats.
 func speed_multiplier() -> float:

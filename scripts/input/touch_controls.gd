@@ -19,7 +19,7 @@ const JOYSTICK_SOURCE := &"touch_joystick"
 const BUTTONS := {
     &"a": {"source": &"touch_a", "action": FighterInput.JUMP, "label": "A", "caption": "SAUT", "accent": Color("#a2f2ff")},
     &"x": {"source": &"touch_x", "action": FighterInput.ATTACK, "label": "X", "caption": "ATTAQUE", "accent": Color("#73a6ff")},
-    &"y": {"source": &"touch_y", "action": FighterInput.SPECIAL, "label": "Y", "caption": "SPÉCIAL", "accent": Color("#8f9cf0")},
+    &"y": {"source": &"touch_y", "action": FighterInput.SPECIAL, "label": "Y", "caption": "SPÉCIAL", "accent": Color("#ffc857")},
     &"b": {"source": &"touch_b", "action": FighterInput.GUARD, "label": "B", "caption": "GARDE", "accent": Color("#6bcca3")},
 }
 ## Diamond offsets (right-handed): A bottom, B right, X left, Y top. The diamond is
