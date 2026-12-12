@@ -1,7 +1,9 @@
 extends Node
 
 ## Keyboard source for the S1 input contract (docs/architecture/INPUT_CONTRACT.md).
-## Desktop/debug only. Writes intents under the source id "keyboard".
+## Desktop/debug only. The axis is written under the source id "keyboard"; each action
+## key gets its own source id ("keyboard_<keycode>") so that Space and A, which both
+## map to JUMP, never release each other.
 ## Mapping (AZERTY-friendly, unchanged from the prototype): Q/D or arrows move,
 ## S or Down = down, Space or A = jump, X = attack, Y = special, B = guard (held).
 
@@ -30,11 +32,17 @@ func _unhandled_key_input(event: InputEvent) -> void:
     var action = ACTION_KEYS.get(event.keycode)
     if action == null:
         return
+    var key_source := key_source_id(event.keycode)
     if event.pressed:
-        target.press(SOURCE, action)
+        target.press(key_source, action)
     else:
-        target.release(SOURCE, action)
+        target.release(key_source, action)
+
+static func key_source_id(keycode: int) -> StringName:
+    return StringName("%s_%d" % [SOURCE, keycode])
 
 func _notification(what: int) -> void:
     if target != null and (what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED):
         target.release_source(SOURCE)
+        for keycode in ACTION_KEYS:
+            target.release_source(key_source_id(keycode))

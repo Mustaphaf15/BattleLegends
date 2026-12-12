@@ -17,6 +17,7 @@ func _initialize() -> void:
 
 func run_tests() -> void:
     _test_aggregator()
+    _test_keyboard_keys()
     await _test_fighter_integration()
     print("Input contract tests: ", "PASS" if failures == 0 else "FAIL", " (", failures, " failures)")
     quit(0 if failures == 0 else 1)
@@ -64,6 +65,27 @@ func _test_aggregator() -> void:
     input.release_all()
     frame = input.consume()
     check(frame.move == Vector2.ZERO and frame.held.is_empty() and frame.pressed.is_empty(), "release_all must leave no held action, axis or pending edge")
+
+func _key(source: Node, keycode: int, pressed: bool) -> void:
+    var event := InputEventKey.new()
+    event.keycode = keycode
+    event.pressed = pressed
+    source._unhandled_key_input(event)
+
+# Space and A both map to JUMP: releasing one must not release the other.
+func _test_keyboard_keys() -> void:
+    var source = load("res://scripts/input/keyboard_input_source.gd").new()
+    var input := FighterInput.new()
+    source.target = input
+    _key(source, KEY_SPACE, true)
+    _key(source, KEY_A, true)
+    _key(source, KEY_A, false)
+    var frame: FighterInput.Frame = input.consume()
+    check(frame.is_held(FighterInput.JUMP), "Space held must keep JUMP held after A is released")
+    check(not frame.is_released(FighterInput.JUMP), "Releasing A while Space is held must not emit a JUMP release")
+    source._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+    check(not input.is_held(FighterInput.JUMP), "Focus loss must release every keyboard key source")
+    source.free()
 
 func _test_fighter_integration() -> void:
     var arena = load("res://scenes/arena_3d.tscn").instantiate()
