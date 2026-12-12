@@ -420,6 +420,9 @@ func _attack_by_id(id: StringName) -> AttackData:
 func _start_attack(attack: AttackData, chained: bool, move: Vector2) -> void:
     var fighter := body
     combo_index = combo_index + 1 if chained else 1
+    # Agir met fin à la protection anti-reprise : un combattant protégé qui attaque
+    # redevient touchable (sinon il contre-attaque sans aucun risque, retour téléphone).
+    chain_protected = false
     current_attack = attack
     attack_tick = 0
     _attack_aerial = not fighter.is_on_floor()

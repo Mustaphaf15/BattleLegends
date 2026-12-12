@@ -83,6 +83,10 @@ var facing := 1.0
 var opponent: CharacterBody3D
 var match_active := true
 var ai_jump_cooldown := 0.0
+## IA : ticks passés à portée d'attaque ; elle ne frappe qu'après ai_reaction_ticks
+## (temps de réaction humain à l'approche), remis à zéro hors de portée.
+@export var ai_reaction_ticks := 12
+var ai_range_ticks := 0
 var ai_takeoff_x := INF
 var ai_step_platform: StaticBody3D
 ## Mouvement (#5) : composant FighterMotor, nœud enfant « Motor » (M2).
@@ -192,6 +196,7 @@ func reset_fighter() -> void:
     combat.reset()
     match_active = true
     ai_jump_cooldown = 0.0
+    ai_range_ticks = 0
     ai_takeoff_x = INF
     ai_step_platform = null
     recoil = 0.0
@@ -265,8 +270,11 @@ func _ai_axis() -> float:
             ai_jump_cooldown = 0.9
     var attack_gap: Vector3 = opponent.global_position - global_position
     if absf(attack_gap.x) <= 1.5 and absf(attack_gap.y) <= 0.9:
-        input.tap(&"ai", FighterInput.ATTACK)
+        ai_range_ticks += 1
+        if ai_range_ticks >= ai_reaction_ticks:
+            input.tap(&"ai", FighterInput.ATTACK)
         return 0.0
+    ai_range_ticks = 0
     return signf(gap.x) if absf(gap.x) > 0.4 else 0.0
 
 func _physics_process(delta: float) -> void:
