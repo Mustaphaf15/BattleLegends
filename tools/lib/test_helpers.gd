@@ -1,7 +1,7 @@
 extends RefCounted
 
 ## Mini-harnais commun des suites headless (issue #7, PROPOSITION de la phase 1).
-## Voir docs/architecture/MODULAR_PLAN.md §4.2. Aucune suite ne l'utilise encore.
+## Voir docs/architecture/MODULAR_PLAN.md §4.2. Auto-test : tools/test_harness.gd.
 ##
 ## Volontairement hors de tools/test_*.gd : run_tests.sh exécute chaque fichier de ce
 ## motif comme suite SceneTree, et ce RefCounted y ferait échouer la suite.
@@ -20,6 +20,8 @@ var tree: SceneTree
 var suite_name: String
 var failures := 0
 var checks := 0
+## false : un échec est compté sans push_error (réservé à l'auto-test du harnais).
+var report_failures := true
 
 func _init(scene_tree: SceneTree, name: String) -> void:
     tree = scene_tree
@@ -30,7 +32,8 @@ func check(condition: bool, description: String) -> bool:
     checks += 1
     if not condition:
         failures += 1
-        push_error(description)
+        if report_failures:
+            push_error(description)
     return condition
 
 ## Attend exactement `count` ticks physiques.
