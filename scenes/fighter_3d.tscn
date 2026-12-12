@@ -1,6 +1,7 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/fighter_3d.gd" id="1"]
+[ext_resource type="Resource" path="res://data/fighters/frost.tres" id="2"]
 
 [sub_resource type="StandardMaterial3D" id="FighterMaterial"]
 albedo_color = Color(0.15, 0.7, 0.95, 1)
@@ -26,6 +27,7 @@ collision_layer = 2
 collision_mask = 1
 axis_lock_linear_z = true
 script = ExtResource("1")
+stats = ExtResource("2")
 
 [node name="Body" type="MeshInstance3D" parent="."]
 position = Vector3(0, 1, 0)

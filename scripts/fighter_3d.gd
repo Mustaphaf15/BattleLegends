@@ -2,6 +2,7 @@ extends CharacterBody3D
 
 const FighterInput = preload("res://scripts/input/fighter_input.gd")
 const OneWayPlatform = preload("res://scripts/one_way_platform.gd")
+const FighterStatsScript = preload("res://scripts/fighter/fighter_stats.gd")
 
 signal attack_started(fighter)
 signal special_started(fighter)
@@ -10,31 +11,58 @@ signal defeated(fighter)
 ## Physical fighters share the X/Y combat plane and animation API.
 @export var player_controlled := true
 @export var ai_enabled := true
-@export var move_speed := 7.0
-@export var jump_speed := 11.0
-@export var gravity := 26.0
+## Données du personnage (M1, docs/architecture/MODULAR_PLAN.md §2.4). Le setter garde
+## une copie locale : modifier un combattant ne touche ni le .tres ni l'autre combattant.
+@export var stats: Resource = FighterStatsScript.new():
+    set(value):
+        stats = (value if value != null else FighterStatsScript.new()).duplicate(true)
 @export var spawn_position := Vector3(-4, 0.6, 0)
-@export var attack_interval := 0.65
-@export var attack_damage := 12
-## Movement tuning (S1 #5). All values are PROPOSALS from COMBAT_SPEC §3; timers are
-## counted in physics ticks (60 Hz).
-@export_group("Movement (PROPOSITION #5)")
-@export var double_jump_speed := 9.5
-@export var max_air_jumps := 1
-@export var coyote_ticks := 6
-@export var jump_buffer_ticks := 6
-## Releasing jump while rising multiplies vy by this (1.0 disables the short hop).
-## 0.36 gives the validated ~0.6 m short hop when A is released on the first tick (MOV-15).
-@export_range(0.0, 1.0) var jump_release_multiplier := 0.36
-@export var max_fall_speed := 16.0
-## Down + A on a one-way platform: pass through for this many ticks, or until the
-## feet are this far under the top, whichever comes first.
-@export var drop_through_ticks := 12
-@export var drop_through_depth := 0.3
-@export var drop_axis_threshold := -0.5
-## One-way landing tolerance: max(min, |vy|·dt + 0.02) under the top still lands.
-@export var one_way_min_tolerance := 0.1
-@export_group("")
+## Proxys historiques (tests, outils) vers la copie locale de `stats`.
+var move_speed: float:
+    get: return stats.move_speed
+    set(value): stats.move_speed = value
+var jump_speed: float:
+    get: return stats.jump_speed
+    set(value): stats.jump_speed = value
+var gravity: float:
+    get: return stats.gravity
+    set(value): stats.gravity = value
+var attack_interval: float:
+    get: return stats.attack_interval
+    set(value): stats.attack_interval = value
+var attack_damage: int:
+    get: return stats.attack_damage
+    set(value): stats.attack_damage = value
+var double_jump_speed: float:
+    get: return stats.double_jump_speed
+    set(value): stats.double_jump_speed = value
+var max_air_jumps: int:
+    get: return stats.max_air_jumps
+    set(value): stats.max_air_jumps = value
+var coyote_ticks: int:
+    get: return stats.coyote_ticks
+    set(value): stats.coyote_ticks = value
+var jump_buffer_ticks: int:
+    get: return stats.jump_buffer_ticks
+    set(value): stats.jump_buffer_ticks = value
+var jump_release_multiplier: float:
+    get: return stats.jump_release_multiplier
+    set(value): stats.jump_release_multiplier = value
+var max_fall_speed: float:
+    get: return stats.max_fall_speed
+    set(value): stats.max_fall_speed = value
+var drop_through_ticks: int:
+    get: return stats.drop_through_ticks
+    set(value): stats.drop_through_ticks = value
+var drop_through_depth: float:
+    get: return stats.drop_through_depth
+    set(value): stats.drop_through_depth = value
+var drop_axis_threshold: float:
+    get: return stats.drop_axis_threshold
+    set(value): stats.drop_axis_threshold = value
+var one_way_min_tolerance: float:
+    get: return stats.one_way_min_tolerance
+    set(value): stats.one_way_min_tolerance = value
 ## S1 input contract: every source (keyboard, touch, AI, tests) writes here.
 ## See docs/architecture/INPUT_CONTRACT.md. Read once per tick in _physics_process.
 var input := FighterInput.new()
@@ -75,6 +103,7 @@ var _movement_drop_ticks := 0
 
 func _ready() -> void:
     $Body.hide()
+    health = stats.max_health
     frost_visual = Node3D.new()
     frost_visual.set_script(preload("res://scripts/frost_visual.gd") if player_controlled else preload("res://scripts/bot_visual.gd"))
     frost_visual.name = "FrostVisual" if player_controlled else "BotVisual"
@@ -87,7 +116,7 @@ func request_attack() -> void:
         return
     request_pose("Attack", 0.4)
     attack_cooldown = attack_interval
-    attack_windup = 0.14
+    attack_windup = stats.attack_windup
     attack_pending = true
     attack_started.emit(self)
 
@@ -108,13 +137,13 @@ func receive_hit(damage: int, direction: float) -> void:
         return
     health = maxi(health - maxi(damage, 0), 0)
     attack_pending = false
-    recoil = direction * 3.0
+    recoil = direction * stats.recoil_speed
     if health == 0:
         defeated_state = true
         request_pose("KO", 10.0)
         defeated.emit(self)
     else:
-        stun_time = 0.35
+        stun_time = stats.hitstun
         request_pose("Hit", stun_time)
 
 func _resolve_attack() -> void:
@@ -130,7 +159,7 @@ func reset_fighter() -> void:
     velocity = Vector3.ZERO
     move_input = 0.0
     input.release_all()
-    health = 100
+    health = stats.max_health
     defeated_state = false
     match_active = true
     stun_time = 0.0
