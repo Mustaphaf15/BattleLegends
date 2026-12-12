@@ -442,6 +442,24 @@ Coût estimé : 1 job Linux d'environ 2 à 4 minutes par PR, sans export Android
 9. **D9. Champignons** (`on_spring_bounce`, restauration du saut aérien) : interface Motor à arrêter avec #5 avant M2.
 10. **D10. Contrat Input** : aucune évolution requise par ce plan. L'AIController utilise `set_axis`/`tap` existants. À noter : la source clavier est un nœud ajouté **après** les combattants, donc traitée après eux : **1 tick de latence** clavier, sans perte grâce au latch. Pour l'AIController, le Controller appelle `sample()` explicitement avant `consume()`. Godot 4.4.1 dispose de `process_physics_priority` si l'on préfère un nœud autonome.
 
+
+### 5.3 Décisions de l'orchestrateur (2026-12-12)
+
+| # | Décision |
+|---|---|
+| D1 | M0 démarre maintenant : #25, #27 et #28 sont fusionnés dans `main` (préalable §3.1 rempli ; suite 13/13 verte trois fois de suite sur `main`). |
+| D2 | `tools/lib/test_helpers.gd` accepté. |
+| D3 | `scripts/fighter/`, `scripts/match/`, `scripts/ui/`, `data/fighters/*.tres`, `data/rules/*.tres`. |
+| D4 | `scripts/fighter_3d.gd` reste la façade (même chemin, même `.uid`). |
+| D5 | Timers en ticks entiers : dans #8 ; M3 reste une refactorisation pure. |
+| D6 | **Adopté dans M0** : `--fixed-fps 60` dans `run_tests.sh`. Mesure : `test_movement_platforms` passe de 43 s à 1,5 s, suite complète en ≈ 30 s, 13/13 PASS ; exécution déterministe. |
+| D7 | GitHub Actions fonctionne de nouveau (runs du 2026-12-12 visibles, build APK et QA émulateur verts). Une CI de tests sur PR, légère (import + `run_tests.sh`, sans export APK), est acceptée en M0. |
+| D8 | Cinder Warden : `cinder_warden.tres` reprend à l'identique les surcharges actuelles ; l'équilibrage passe par #10. |
+| D9 | Interface Motor pour les champignons : `on_spring_bounce()` restaure le saut aérien, comme dans le code fusionné de #5. |
+| D10 | Contrat Input inchangé. Latence clavier d'un tick acceptée. Correction de la revue S1 : une source par touche clavier (`keyboard_<keycode>`). |
+
+Ordre retenu : M0 → M1 → M2 → M3, puis S2 (#8, #9, #10) en parallèle sur les composants issus de M3, avec M4 → M6 en tâche de fond quand elles ne touchent pas les mêmes fichiers.
+
 ---
 
 ## 6. Compatibilité Godot 4.4.1 des recommandations des skills
