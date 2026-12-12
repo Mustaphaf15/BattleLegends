@@ -39,12 +39,14 @@ func run_tests() -> void:
     bot.facing = -1.0
     var initial_health: int = frost.health
     bot.request_attack()
-    for frame in range(20):
-        await physics_frame
-    check(frost.health == initial_health - bot.attack_damage, "One bot swing must deliver exactly one delayed hit")
+    # #8: a repeat request during the startup is buffered, never a second swing.
     var first_attacks: int = attacks
     bot.request_attack()
     check(attacks == first_attacks, "Attack cooldown must reject rapid repeat requests")
+    for frame in range(20):
+        await physics_frame
+    # #8: one X1 of Cinder Warden (data/attacks/cinder_warden/x1.tres), not the S1 12/9.
+    check(frost.health == initial_health - bot.stats.attack_x1.damage, "One bot swing must deliver exactly one delayed hit")
     # Vertical separation must exclude hits, unlike the 2D baseline's x-only range.
     frost.position.y = bot.position.y + 3.0
     var health_above: int = frost.health
@@ -85,14 +87,17 @@ func run_tests() -> void:
     # Complete a deterministic full-health fight through real attack requests.
     arena.restart_match()
     bot.ai_enabled = false
-    for swing in range(9):
+    # #8: five full X-X-X combos (20 damage each, COMBAT_SPEC §6) instead of 9 S1 swings.
+    for combo in range(5):
         frost.position = Vector3(-8.0, 0.52, 0)
         bot.position = Vector3(-6.6, 0.52, 0)
         frost.velocity = Vector3.ZERO
         bot.velocity = Vector3.ZERO
         frost.facing = 1.0
-        frost.request_attack()
-        for frame in range(42):
+        for frame in range(60):
+            frost.request_attack()
+            await physics_frame
+        for frame in range(40):
             await physics_frame
     check(arena.match_finished and bot.health == 0, "Frost must finish a full baseline fight")
     check(arena.get_node("Interface/MatchMessage").text == "VICTOIRE !" and arena.get_node("Interface/Replay").visible, "Victory must expose replay")

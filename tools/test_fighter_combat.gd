@@ -32,25 +32,31 @@ func run_tests() -> void:
     await place()
 
     # X : une attaque, signal relayé par la façade avec le combattant en argument.
+    # #8 : X1 de Frost en ticks (startup 6, active 3, recovery 12, 5 dégâts, hitstun 16).
     a.input.tap(SRC, FighterInput.ATTACK)
     await t.ticks(1)
     t.check(events == [["attack", a]], "Attack press must emit attack_started(fighter) once (got %s)" % [events])
-    t.check(a.action_state == "Attack" and a.attack_pending and is_equal_approx(a.attack_cooldown, 0.65), "Attack must set pose, windup and cooldown")
-    # Windup 0,14 s : pas de coup avant, résolution ensuite (timers flottants, D5).
-    await t.ticks(7)
-    t.check(b.health == 100, "Hit must wait for the windup")
-    t.check(await t.wait_until(func() -> bool: return b.health < 100, 5), "Hit must resolve after the windup")
-    t.check(b.health == 88 and not a.attack_pending, "Hit must deal attack_damage once")
-    t.check(events.has(["hit", b, 12, 1.0]) and events.has(["health", b, 88]), "receive_hit must emit hit_received and health_changed")
+    var x1: Resource = a.stats.attack_x1
+    t.check(a.action_state == "Attack" and a.attack_pending and a.combat.current_attack == x1 and a.combat.attack_tick == 0, "Attack must set pose and start X1 at tick 0")
+    t.check(is_equal_approx(a.attack_cooldown, x1.total_ticks() / 60.0), "Busy time must be X1 total ticks (got %s)" % a.attack_cooldown)
+    # Startup : pas de coup avant la première frame active (tick 6).
+    await t.ticks(5)
+    t.check(b.health == 100, "Hit must wait for the startup")
+    await t.ticks(1)
+    t.check(b.health == 100 - x1.damage and not a.attack_pending, "Hit must land on the first active tick, once")
+    t.check(events.has(["hit", b, x1.damage, 1.0]) and events.has(["health", b, 100 - x1.damage]), "receive_hit must emit hit_received and health_changed")
     t.check(b.action_state == "Hit" and b.stun_time > 0.0 and b.recoil > 0.0, "Hit must stun and push the target back")
 
-    # Cooldown (0,65 s) et stun bloquent les actions ; la pose Attack (0,4 s) est finie.
-    await t.ticks(18)
-    t.check(a.action_state == "" and a.attack_cooldown > 0.0, "Fixture: pose over, cooldown running")
+    # Recovery hors fenêtre d'annulation et stun bloquent les actions.
+    # Hitstop 4 + 2 actives restantes + 10 frames de fenêtre : on attend la fin de la fenêtre.
+    await t.ticks(4 + 2 + 10 + 1)
+    t.check(a.combat.attack_phase() == a.combat.Phase.RECOVERY, "Fixture: X1 recovery, after the cancel window")
     events.clear()
     a.input.tap(SRC, FighterInput.ATTACK)
     await t.ticks(1)
-    t.check(a.attack_cooldown > 0.0 and events.is_empty(), "Cooldown must block a new attack (got %s)" % [events])
+    t.check(a.attack_cooldown > 0.0 and events.is_empty(), "Recovery after the cancel window must block a new attack (got %s)" % [events])
+    await t.ticks(10)
+    events.clear()
     b.stun_time = 0.3
     b.input.tap(SRC, FighterInput.ATTACK)
     b.input.tap(SRC, FighterInput.SPECIAL)
@@ -75,7 +81,7 @@ func run_tests() -> void:
 
     # KO : un seul `defeated`, plus aucun dégât ensuite.
     await place()
-    b.health = 5
+    b.health = a.stats.attack_x1.damage
     events.clear()
     a.input.tap(SRC, FighterInput.ATTACK)
     t.check(await t.wait_until(func() -> bool: return b.defeated_state, 15), "Lethal hit must defeat the target")

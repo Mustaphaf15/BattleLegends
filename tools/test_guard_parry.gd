@@ -246,7 +246,7 @@ func test_punish_from_held_guard() -> void:
     t.check(started == [b] and not b.combat.guard.blocks_actions(), "X during the punish window must leave the guard and attack (got %s)" % [started])
     await t.ticks(30)
     t.check(not b.combat.guard.is_guarding(), "B held since before the punish must not re-guard on its own")
-    t.check(a.health == 100 - b.attack_damage, "The legacy X must land on the Parry-Stunned victim (hp %d)" % a.health)
+    t.check(a.health == 100 - b.stats.attack_x1.damage, "The X1 must land on the Parry-Stunned victim (hp %d)" % a.health)
     b.attack_started.disconnect(cb)
     await reset_both()
 

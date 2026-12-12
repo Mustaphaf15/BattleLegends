@@ -23,6 +23,11 @@ func run_tests() -> void:
     t = TestHelpers.new(self, "Guard")
     build_stage()
     t.check(await t.settle(a) and await t.settle(b), "Both fighters must land")
+    # Le jeu livre guard_cost_per_damage = 1.0 (arbitrage S2, BAL-08). Les tests unitaires de
+    # la jauge vérifient le mécanisme avec un facteur explicite de 3 (valeur de la spec §8.1).
+    t.check(is_equal_approx(b.stats.guard_cost_per_damage, 1.0), "Shipped guard cost must be 1.0 x damage (BAL-08)")
+    for f in [a, b]:
+        f.stats.guard_cost_per_damage = 3.0
     await test_block_damage()
     await test_startup()
     await test_immobile()
@@ -237,8 +242,13 @@ func test_against_bot() -> void:
     t.check(blocked >= 2 and results.count(R.HIT) == 0 and frost.health == 100, "Frost guarding must block the bot's attacks without damage (results %s, hp %d)" % [results, frost.health])
     t.check(frost.combat.guard.guard_meter < 100.0, "Blocked bot hits must drain the guard meter")
     # Parade : B relâché ≥ 20 f, puis pressé quand le coup du bot arrive (≤ 5 ticks).
+    # Avec #8 le bot enchaîne X sans pause : on le coupe pendant le relâchement anti-spam
+    # (sinon Frost, sans garde, est touché et en hitstun au moment de parer).
+    bot.ai_enabled = false
     frost.input.release(SRC, FighterInput.GUARD)
-    await t.ticks(30)
+    t.check(await t.wait_until(func() -> bool: return frost.combat.can_act() and not bot.combat.is_busy(), 120), "Fixture: both fighters free before the parry")
+    await t.ticks(25)
+    bot.ai_enabled = true
     results.clear()
     var pressed := false
     var hp_before: int = frost.health

@@ -212,7 +212,8 @@ func update_visual(delta: float) -> void:
     else:
         animation_state = "Idle"
     # A launch (dash special) keeps the facing chosen when it started.
-    if absf(velocity.x) > 0.1 and stun_time <= 0.0 and motor.launch_lock_ticks <= 0:
+    # The facing is also locked from startup to the end of the active frames (#8).
+    if absf(velocity.x) > 0.1 and stun_time <= 0.0 and motor.launch_lock_ticks <= 0 and not combat.is_facing_locked():
         facing = signf(velocity.x)
     if is_instance_valid(frost_visual):
         frost_visual.scale.x = facing
