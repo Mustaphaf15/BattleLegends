@@ -94,7 +94,7 @@ func test_frost_shard() -> void:
     t.check(await t.wait_until(func() -> bool: return b.health < 100, 30), "Shard must reach a target 4 m ahead")
     t.check(b.health == 100 - data.damage, "Shard must deal %d (hp %d)" % [data.damage, b.health])
     t.check(shots[0].hit_result == CombatTypes.Result.HIT and shots[0].dead, "Shard must stop on its single hit")
-    t.check(b.combat.specials.is_slowed() and is_equal_approx(b.stats.move_speed, 4.4 * 0.8), "Shard must slow the target by 20 %% (speed %.2f)" % b.stats.move_speed)
+    t.check(b.combat.specials.is_slowed() and is_equal_approx(b.combat.specials.move_speed_multiplier(), 0.8) and is_equal_approx(b.motor.speed_multiplier(), 0.8), "Shard must slow the target by 20 %% (x%.2f)" % b.motor.speed_multiplier())
     t.check(a.combat.hitstop_ticks == 0, "A projectile hit must not freeze its shooter")
     await check_cooldown(a, NEUTRAL, data)
     await reset_both()
@@ -353,27 +353,27 @@ func test_slow_not_cumulative() -> void:
     var base: float = b.stats.move_speed
     sp.apply_slow(0.2, 90)
     sp.apply_slow(0.2, 90)
-    t.check(is_equal_approx(b.stats.move_speed, base * 0.8) and is_equal_approx(sp.move_speed_multiplier(), 0.8), "Two slows must not stack (speed %.2f)" % b.stats.move_speed)
+    t.check(is_equal_approx(b.stats.move_speed, base) and is_equal_approx(sp.move_speed_multiplier(), 0.8), "Two slows must not stack, stats untouched (x%.2f)" % sp.move_speed_multiplier())
     await t.ticks(30)
     sp.apply_slow(0.2, 90)
-    t.check(sp.slow_ticks_left == 90 and is_equal_approx(b.stats.move_speed, base * 0.8), "A new slow refreshes the duration only")
+    t.check(sp.slow_ticks_left == 90 and is_equal_approx(sp.move_speed_multiplier(), 0.8), "A new slow refreshes the duration only")
     # Deux éclats : toujours 20 %, jamais 36 %.
     a.combat.specials.cooldowns.clear()
     await press_special(a, NEUTRAL)
     await t.wait_until(func() -> bool: return b.health < 100, 40)
-    t.check(is_equal_approx(b.stats.move_speed, base * 0.8), "A shard on a slowed target must not stack (speed %.2f)" % b.stats.move_speed)
+    t.check(is_equal_approx(sp.move_speed_multiplier(), 0.8), "A shard on a slowed target must not stack (x%.2f)" % sp.move_speed_multiplier())
     # Effet réel sur la course, puis retour à la normale.
     b.input.set_axis(SRC, Vector2(1, 0))
     await t.wait_until(func() -> bool: return b.combat.hitstop_ticks == 0 and b.stun_time <= 0.0, 40)
     await t.ticks(2)
     t.check(absf(b.velocity.x - base * 0.8) < 0.3, "A slowed fighter must run at 80 %% (vx %.2f)" % b.velocity.x)
     t.check(await t.wait_until(func() -> bool: return not sp.is_slowed(), 100), "Slow must expire after 90 ticks")
-    t.check(is_equal_approx(b.stats.move_speed, base), "Speed must be restored")
+    t.check(is_equal_approx(sp.move_speed_multiplier(), 1.0) and is_equal_approx(b.stats.move_speed, base), "Speed must be restored")
     b.input.release_all()
     # Le reset efface le statut.
     sp.apply_slow(0.2, 90)
     b.reset_fighter()
-    t.check(not sp.is_slowed() and is_equal_approx(b.stats.move_speed, base), "reset must clear the slow")
+    t.check(not sp.is_slowed() and is_equal_approx(sp.move_speed_multiplier(), 1.0), "reset must clear the slow")
     await reset_both()
 
 func test_anti_infinite() -> void:

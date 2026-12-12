@@ -48,7 +48,6 @@ var air_used := {}
 ## Statut ralenti (non cumulable) : ticks restants et ratio appliqué.
 var slow_ticks_left := 0
 var slow_ratio := 0.0
-var _slow_base_speed := 0.0
 var _hit_targets: Array = []
 var _spawned: Array = []
 
@@ -139,18 +138,14 @@ func has_armor() -> bool:
 
 ## Ralentissement non cumulable : un nouveau ralenti rafraîchit la durée (max) et garde
 ## le plus fort ratio, sans jamais les multiplier.
-## Effet : vitesse de déplacement de la COPIE locale de stats (voir besoin de contrat
-## dans la PR #10 : à remplacer par un multiplicateur lu par le Motor).
+## Effet : le Motor multiplie la vitesse de course par move_speed_multiplier()
+## (contrat S2, motor.speed_multiplier) ; stats n'est jamais modifié.
 func apply_slow(ratio: float, ticks: int) -> void:
     if ticks <= 0 or ratio <= 0.0 or combat.defeated_state:
         return
-    var stats: Resource = combat.body.stats
     if slow_ticks_left <= 0:
-        _slow_base_speed = stats.move_speed
         slow_ratio = 0.0
-    if ratio > slow_ratio:
-        slow_ratio = ratio
-        stats.move_speed = _slow_base_speed * (1.0 - slow_ratio)
+    slow_ratio = maxf(slow_ratio, clampf(ratio, 0.0, 0.9))
     slow_ticks_left = maxi(slow_ticks_left, ticks)
 
 func is_slowed() -> bool:
@@ -269,8 +264,6 @@ func _tick_slow() -> void:
             _clear_slow()
 
 func _clear_slow() -> void:
-    if slow_ratio > 0.0 and is_instance_valid(combat) and combat.body != null:
-        combat.body.stats.move_speed = _slow_base_speed
     slow_ticks_left = 0
     slow_ratio = 0.0
 
