@@ -4,6 +4,7 @@ const FighterInput = preload("res://scripts/input/fighter_input.gd")
 const OneWayPlatform = preload("res://scripts/one_way_platform.gd")
 const FighterStatsScript = preload("res://scripts/fighter/fighter_stats.gd")
 const FighterMotorScript = preload("res://scripts/fighter/fighter_motor.gd")
+const FighterCombatScript = preload("res://scripts/fighter/fighter_combat.gd")
 
 signal attack_started(fighter)
 signal special_started(fighter)
@@ -78,17 +79,9 @@ var jump_requested := false:
             input.tap(&"legacy", FighterInput.JUMP)
 var frost_visual: Node3D
 var animation_state := "Idle"
-var action_state := ""
-var action_time := 0.0
 var facing := 1.0
 var opponent: CharacterBody3D
-var health := 100
-var defeated_state := false
 var match_active := true
-var stun_time := 0.0
-var attack_cooldown := 0.0
-var attack_windup := 0.0
-var attack_pending := false
 var ai_jump_cooldown := 0.0
 var ai_takeoff_x := INF
 var ai_step_platform: StaticBody3D
@@ -103,6 +96,47 @@ var motor: FighterMotorScript:
                 add_child(_motor)
         return _motor
 var _motor: FighterMotorScript
+## Combat : composant FighterCombat, nœud enfant « Combat » (M3). Ses signaux sont
+## relayés sous les mêmes noms ; un coup reçu devient un recul du Motor.
+var combat: FighterCombatScript:
+    get:
+        if _combat == null:
+            _combat = get_node_or_null(^"Combat")
+            if _combat == null:
+                _combat = FighterCombatScript.new()
+                _combat.name = "Combat"
+                add_child(_combat)
+            _combat.attack_started.connect(attack_started.emit)
+            _combat.special_started.connect(special_started.emit)
+            _combat.defeated.connect(defeated.emit)
+            _combat.hit_received.connect(_on_hit_received)
+        return _combat
+var _combat: FighterCombatScript
+## Proxys historiques (tests, arène, champignon) vers l'état du Combat.
+var health: int:
+    get: return combat.health
+    set(value): combat.health = value
+var defeated_state: bool:
+    get: return combat.defeated_state
+    set(value): combat.defeated_state = value
+var stun_time: float:
+    get: return combat.stun_time
+    set(value): combat.stun_time = value
+var attack_cooldown: float:
+    get: return combat.attack_cooldown
+    set(value): combat.attack_cooldown = value
+var attack_windup: float:
+    get: return combat.attack_windup
+    set(value): combat.attack_windup = value
+var attack_pending: bool:
+    get: return combat.attack_pending
+    set(value): combat.attack_pending = value
+var action_state: String:
+    get: return combat.action_state
+    set(value): combat.action_state = value
+var action_time: float:
+    get: return combat.action_time
+    set(value): combat.action_time = value
 ## Proxys historiques (tests, champignon) vers l'état du Motor.
 var recoil: float:
     get: return motor.recoil
@@ -116,7 +150,7 @@ var _movement_jump_cut_armed: bool:
 
 func _ready() -> void:
     $Body.hide()
-    health = stats.max_health
+    combat.health = stats.max_health
     frost_visual = Node3D.new()
     frost_visual.set_script(preload("res://scripts/frost_visual.gd") if player_controlled else preload("res://scripts/bot_visual.gd"))
     frost_visual.name = "FrostVisual" if player_controlled else "BotVisual"
@@ -125,74 +159,42 @@ func _ready() -> void:
         facing = -1.0
 
 func request_attack() -> void:
-    if not match_active or defeated_state or stun_time > 0.0 or action_time > 0.0 or attack_cooldown > 0.0:
-        return
-    request_pose("Attack", 0.4)
-    attack_cooldown = attack_interval
-    attack_windup = stats.attack_windup
-    attack_pending = true
-    attack_started.emit(self)
+    combat.request_attack()
 
 ## Temporary S1 special (Y): visual placeholder only. Real specials arrive in #10.
 func request_special() -> void:
-    if not match_active or defeated_state or stun_time > 0.0 or action_time > 0.0:
-        return
-    request_pose("Parry", 0.4)
-    special_started.emit(self)
+    combat.request_special()
 
 func request_pose(pose: String, duration: float) -> void:
-    if pose in ["Attack", "Block", "Parry", "Hit", "KO"]:
-        action_state = pose
-        action_time = maxf(duration, 0.01)
+    combat.request_pose(pose, duration)
 
 func receive_hit(damage: int, direction: float) -> void:
-    if not match_active or defeated_state:
-        return
-    health = maxi(health - maxi(damage, 0), 0)
-    attack_pending = false
-    recoil = direction * stats.recoil_speed
-    if health == 0:
-        defeated_state = true
-        request_pose("KO", 10.0)
-        defeated.emit(self)
-    else:
-        stun_time = stats.hitstun
-        request_pose("Hit", stun_time)
+    combat.receive_hit(damage, direction)
 
+## Alias conservé : test_bot l'appelle directement.
 func _resolve_attack() -> void:
-    if not is_instance_valid(opponent) or opponent.defeated_state:
-        return
-    var gap: Vector3 = opponent.global_position - global_position
-    # Baseline distance check; formal hitbox/hurtbox rules arrive in task07.
-    if absf(gap.x) <= 1.7 and absf(gap.y) <= 0.9 and gap.x * facing >= -0.15:
-        opponent.receive_hit(attack_damage, facing)
+    combat.resolve_attack()
+
+func _on_hit_received(_fighter: Node, _damage: int, direction: float) -> void:
+    motor.apply_recoil(direction * stats.recoil_speed)
 
 func reset_fighter() -> void:
     global_position = spawn_position
     velocity = Vector3.ZERO
     move_input = 0.0
     input.release_all()
-    health = stats.max_health
-    defeated_state = false
+    combat.reset()
     match_active = true
-    stun_time = 0.0
-    attack_cooldown = 0.0
-    attack_windup = 0.0
-    attack_pending = false
     ai_jump_cooldown = 0.0
     ai_takeoff_x = INF
     ai_step_platform = null
     recoil = 0.0
     _movement_reset()
-    action_state = ""
-    action_time = 0.0
     facing = 1.0 if player_controlled else -1.0
     update_visual(0.0)
 
 func update_visual(delta: float) -> void:
-    action_time = maxf(action_time - delta, 0.0)
-    if action_time <= 0.0:
-        action_state = ""
+    combat.advance_action(delta)
     if defeated_state:
         animation_state = "KO"
     elif action_state != "":
@@ -260,15 +262,9 @@ func _ai_axis() -> float:
     return signf(gap.x) if absf(gap.x) > 0.4 else 0.0
 
 func _physics_process(delta: float) -> void:
-    attack_cooldown = maxf(attack_cooldown - delta, 0.0)
-    stun_time = maxf(stun_time - delta, 0.0)
     ai_jump_cooldown = maxf(ai_jump_cooldown - delta, 0.0)
-    if attack_pending:
-        attack_windup = maxf(attack_windup - delta, 0.0)
-        if attack_windup <= 0.0:
-            attack_pending = false
-            _resolve_attack()
-    var can_act := match_active and not defeated_state and stun_time <= 0.0
+    combat.tick_timers(delta)
+    var can_act := combat.can_act()
     if not player_controlled:
         # The AI is just another input source: it writes intents, then they are consumed.
         input.set_axis(&"ai", Vector2(_ai_axis(), 0.0) if can_act else Vector2.ZERO)
@@ -282,15 +278,9 @@ func _physics_process(delta: float) -> void:
     _apply_movement(intent, delta)
     update_visual(delta)
 
-## COMBAT domain (#6 wiring now, #8 #9 #10 later): attack, special, guard.
+## COMBAT domain (#6 wiring now, #8 #9 #10 later): délégué au FighterCombat (M3).
 func _apply_actions(intent: FighterInput.Frame) -> void:
-    if intent.is_pressed(FighterInput.ATTACK):
-        request_attack()
-    if intent.is_pressed(FighterInput.SPECIAL):
-        request_special()
-    # Guard is held: refresh a short Block pose while B stays down (real guard in #9).
-    if intent.is_held(FighterInput.GUARD) and (action_state == "" or action_state == "Block"):
-        request_pose("Block", 0.1)
+    combat.apply(intent)
 
 ## PHYSICS/MOVEMENT domain (#5): délégué au FighterMotor (M2).
 func _apply_movement(intent: FighterInput.Frame, delta: float) -> void:
