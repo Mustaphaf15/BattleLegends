@@ -23,6 +23,9 @@ func _ready() -> void:
     left_handed_toggle.toggled.connect(_on_setting_changed.unbind(1))
     size_slider.value_changed.connect(_on_setting_changed.unbind(1))
     opacity_slider.value_changed.connect(_on_setting_changed.unbind(1))
+    # Any finger can use the menu, even while another one is still on the screen.
+    for control in [resume_button, left_handed_toggle, size_slider, opacity_slider]:
+        TouchUiBridge.attach(control)
 
 func is_open() -> bool:
     return visible

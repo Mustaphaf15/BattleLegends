@@ -282,7 +282,7 @@ func _test_focus_out_releases_everything() -> void:
         check(not input.is_held(action), "Focus loss must release %s" % action)
     check(controls.active_finger_count() == 0, "Focus loss must forget every finger")
     var pause_menu = arena.get_node("Interface/PauseMenu")
-    check(pause_menu.is_open() and paused, "Focus loss must open the pause menu (PROPOSITION)")
+    check(pause_menu.is_open() and paused, "Focus loss must open the pause menu (orchestrator decision)")
     var frame: FighterInput.Frame = input.consume()
     check(frame.move == Vector2.ZERO and frame.pressed.is_empty() and frame.held.is_empty(), "No pending edge may survive the focus loss")
     # Touches while paused are ignored (controls are pausable), then resume.
@@ -299,7 +299,7 @@ func _test_focus_out_releases_everything() -> void:
         await physics_frame
     check(input.get_axis() == Vector2.ZERO and not input.is_held(FighterInput.GUARD), "No command may be stuck after resume")
     check(frost.action_state != "Block", "No guard pose may remain after resume")
-    # Without the pause proposal, the source itself still releases on focus loss.
+    # Even without the arena pause, the source itself still releases on focus loss.
     _touch(0, center + Vector2(controls.joystick_size, 0), true)
     controls.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
     check(input.get_axis() == Vector2.ZERO and controls.active_finger_count() == 0, "The touch source must release itself on focus loss")
