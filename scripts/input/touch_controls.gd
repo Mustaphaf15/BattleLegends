@@ -22,7 +22,8 @@ const BUTTONS := {
     &"y": {"source": &"touch_y", "action": FighterInput.SPECIAL, "label": "Y", "caption": "SPÉCIAL", "accent": Color("#8f9cf0")},
     &"b": {"source": &"touch_b", "action": FighterInput.GUARD, "label": "B", "caption": "GARDE", "accent": Color("#6bcca3")},
 }
-## Diamond offsets (right-handed): A bottom, B right, X left, Y top.
+## Diamond offsets (right-handed): A bottom, B right, X left, Y top. The diamond is
+## flattened (button_spacing_y < button_spacing) so it stays below the side platforms.
 const DIAMOND := {&"a": Vector2(0, 1), &"b": Vector2(1, 0), &"x": Vector2(-1, 0), &"y": Vector2(0, -1)}
 const BASE_FILL := Color("#091221")
 const RIM := Color("#d0eaff")
@@ -31,16 +32,22 @@ const PRESSED_FILL := Color("#287dba")
 @export var config: TouchControlsConfig
 ## Sizes in UI units (base viewport 1280x720) at control_scale 1.
 @export var joystick_radius := 80.0
-@export var button_radius := 44.0
-@export var button_spacing := 92.0
+@export var button_radius := 42.0
+## Horizontal (X/B) and vertical (Y/A) distance from the diamond centre to a button.
+## Raised when needed so that neighbours never overlap (gap: button_gap).
+@export var button_spacing := 90.0
+@export var button_spacing_y := 50.0
+@export var button_gap := 8.0
 ## Minimum distance to the screen edge (inside the safe area).
-@export var edge_margin := Vector2(36.0, 28.0)
+@export var edge_margin := Vector2(36.0, 20.0)
 ## Minimum touch target (Android guideline: 48 dp, about 9 mm).
 @export var min_touch_dp := 48.0
-## Gap kept around décor rects (spring mushrooms) when moving the controls aside.
+## Gap kept around avoided rects (spring mushrooms, platforms) when moving the controls aside.
 @export var decor_clearance := 14.0
+## Minimum gap between the joystick and the button diamond.
+@export var group_gap := 24.0
 ## Maximum inward shift to clear the décor; past it, the semi-transparency keeps it visible.
-@export var max_avoid_shift := 240.0
+@export var max_avoid_shift := 360.0
 
 var target: FighterInput:
     set(value):
@@ -56,6 +63,10 @@ var button_size := 44.0
 var pause_rect := Rect2()
 var avoid_rects: Array[Rect2] = []
 var safe_insets := PackedFloat32Array([0.0, 0.0, 0.0, 0.0]) # left, top, right, bottom
+## Display simulation for headless tests (tools/test_touch_layout.gd). Empty = real device.
+## Keys: "window_size" (Vector2, pixels), "dpi" (int, Android densityDpi),
+## "safe_area" (Rect2, pixels, in window coordinates).
+var simulated_display := {}
 
 var _joystick_finger := -1
 var _knob := Vector2.ZERO           # raw stick position, screen orientation, length <= 1
@@ -225,25 +236,47 @@ func _button_at(point: Vector2, reach: float) -> StringName:
     return best
 
 func _button_hit_radius() -> float:
-    # Generous hit area, but never reaching into the neighbour's centre half.
-    return minf(maxf(button_size * 1.12, min_touch_size() * 0.5), button_spacing_scaled() * 0.75)
+    # Generous hit area, but never reaching into the nearest neighbour's centre half.
+    return minf(maxf(button_size * 1.12, min_touch_size() * 0.5), _neighbour_distance() * 0.53)
+
+func _neighbour_distance() -> float:
+    var spacing := Vector2(button_spacing_scaled(), button_spacing_y_scaled())
+    return minf(spacing.length(), 2.0 * minf(spacing.x, spacing.y))
 
 func _joystick_hit_radius() -> float:
     return joystick_size * 1.35
 
+## Vertical spacing of the diamond (Y/A), at least half a button plus half the gap.
+func button_spacing_y_scaled() -> float:
+    return maxf(button_spacing_y * config.control_scale, button_size + button_gap * 0.5)
+
+## Horizontal spacing (X/B): diagonal neighbours (A-B, Y-X...) must not overlap either:
+## spacing_x^2 + spacing_y^2 >= (2 * radius + gap)^2.
 func button_spacing_scaled() -> float:
-    # Diagonal neighbours must not overlap: spacing * sqrt(2) >= 2 * radius + gap.
-    return maxf(button_spacing * config.control_scale, (button_size * 2.0 + 8.0) / sqrt(2.0))
+    var reach := button_size * 2.0 + button_gap
+    var spacing_y := button_spacing_y_scaled()
+    return maxf(maxf(button_spacing * config.control_scale, sqrt(maxf(reach * reach - spacing_y * spacing_y, 0.0))), button_size + button_gap * 0.5)
+
+func _view_size() -> Vector2:
+    return size if size.x > 0.0 else get_viewport_rect().size
+
+func _uses_display_metrics() -> bool:
+    return not simulated_display.is_empty() or OS.has_feature("mobile")
+
+func _window_rect() -> Rect2:
+    if simulated_display.has("window_size"):
+        return Rect2(Vector2.ZERO, simulated_display["window_size"])
+    return Rect2(Vector2(DisplayServer.window_get_position()), Vector2(DisplayServer.window_get_size()))
 
 ## Minimum touch target in UI units: 48 dp converted with the screen DPI and the stretch scale.
 func min_touch_size() -> float:
-    if not OS.has_feature("mobile"):
+    if not _uses_display_metrics():
         return min_touch_dp
-    var dpi := float(DisplayServer.screen_get_dpi())
+    var dpi := float(simulated_display.get("dpi", DisplayServer.screen_get_dpi()))
     if dpi <= 0.0:
         dpi = 160.0
-    var window_size := Vector2(DisplayServer.window_get_size())
-    var view := get_viewport_rect().size
+    var window_size := _window_rect().size
+    var view := _view_size()
     if window_size.x <= 0.0 or view.x <= 0.0:
         return min_touch_dp
     var pixels_per_unit := minf(window_size.x / view.x, window_size.y / view.y)
@@ -251,13 +284,14 @@ func min_touch_size() -> float:
 
 ## Safe area insets in UI units (Android/iOS only in Godot 4.4; zero elsewhere).
 func _compute_safe_insets() -> PackedFloat32Array:
-    if not OS.has_feature("mobile"):
+    if not _uses_display_metrics():
         return PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
-    var window := Rect2(Vector2(DisplayServer.window_get_position()), Vector2(DisplayServer.window_get_size()))
-    var inner := Rect2(DisplayServer.get_display_safe_area()).intersection(window)
+    var window := _window_rect()
+    var safe: Rect2 = simulated_display.get("safe_area", Rect2(DisplayServer.get_display_safe_area()))
+    var inner := safe.intersection(window)
     if inner.size.x <= 0.0 or inner.size.y <= 0.0:
         return PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
-    var to_ui := get_viewport_rect().size / window.size
+    var to_ui := _view_size() / window.size
     return PackedFloat32Array([
         (inner.position.x - window.position.x) * to_ui.x,
         (inner.position.y - window.position.y) * to_ui.y,
@@ -269,11 +303,11 @@ func update_layout() -> void:
     if config == null:
         return
     safe_insets = _compute_safe_insets()
-    var view := size if size.x > 0.0 else get_viewport_rect().size
+    var view := _view_size()
     var scale_factor := config.control_scale
     joystick_size = maxf(joystick_radius * scale_factor, min_touch_size())
     button_size = maxf(button_radius * scale_factor, min_touch_size() * 0.5)
-    var spacing := button_spacing_scaled()
+    var spacing := Vector2(button_spacing_scaled(), button_spacing_y_scaled())
     var left := safe_insets[0] + edge_margin.x
     var right := view.x - safe_insets[2] - edge_margin.x
     var bottom := view.y - safe_insets[3] - edge_margin.y
@@ -281,9 +315,9 @@ func update_layout() -> void:
     # Joystick group (one circle) and button group (diamond), each anchored to a bottom corner.
     var stick_x := left + joystick_size if stick_on_left else right - joystick_size
     joystick_center = Vector2(stick_x, bottom - joystick_size)
-    var cluster_half := spacing + button_size
-    var cluster_x := right - cluster_half if stick_on_left else left + cluster_half
-    var cluster_center := Vector2(cluster_x, bottom - cluster_half)
+    var cluster_half := spacing + Vector2.ONE * button_size
+    var cluster_x := right - cluster_half.x if stick_on_left else left + cluster_half.x
+    var cluster_center := Vector2(cluster_x, bottom - cluster_half.y)
     var mirror := 1.0 if stick_on_left else -1.0
     button_centers.clear()
     for id in DIAMOND:
@@ -293,6 +327,20 @@ func update_layout() -> void:
     joystick_center.x += stick_shift
     var buttons: Array = button_centers.values()
     var cluster_shift := _avoid_shift(buttons, button_size, -1.0 if stick_on_left else 1.0)
+    # Never slide the diamond onto the joystick: a hidden décor is better than two
+    # controls under the same thumb.
+    var max_shift := 0.0
+    if stick_on_left:
+        var left_edge := INF
+        for center in buttons:
+            left_edge = minf(left_edge, center.x - button_size)
+        max_shift = maxf(left_edge - (joystick_center.x + joystick_size + group_gap), 0.0)
+    else:
+        var right_edge := -INF
+        for center in buttons:
+            right_edge = maxf(right_edge, center.x + button_size)
+        max_shift = maxf(joystick_center.x - joystick_size - group_gap - right_edge, 0.0)
+    cluster_shift = clampf(cluster_shift, -max_shift, max_shift)
     for id in button_centers:
         button_centers[id] = button_centers[id] + Vector2(cluster_shift, 0.0)
     var pause_side := maxf(min_touch_size(), 60.0)
