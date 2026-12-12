@@ -51,7 +51,9 @@ func run_tests() -> void:
         await physics_frame
     check(frost.animation_state == "Idle", "Landing must return to Idle")
     # Temporary visual attack must be callable from UI and keyboard with baseline distance-based damage.
-    arena.get_node("Interface/Attack").pressed.emit()
+    # S1 contract: touch actions fire on press (button_down), not on release.
+    arena.get_node("Interface/Attack").button_down.emit()
+    arena.get_node("Interface/Attack").button_up.emit()
     for frame in range(2):
         await physics_frame
     check(frost.animation_state == "Attack", "Touch attack Button must trigger Attack")

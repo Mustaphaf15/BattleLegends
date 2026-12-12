@@ -1,6 +1,9 @@
 extends CharacterBody3D
 
+const FighterInput = preload("res://scripts/input/fighter_input.gd")
+
 signal attack_started(fighter)
+signal special_started(fighter)
 signal defeated(fighter)
 
 ## Physical fighters share the X/Y combat plane and animation API.
@@ -12,8 +15,18 @@ signal defeated(fighter)
 @export var spawn_position := Vector3(-4, 0.6, 0)
 @export var attack_interval := 0.65
 @export var attack_damage := 12
-var move_input := 0.0
-var jump_requested := false
+## S1 input contract: every source (keyboard, touch, AI, tests) writes here.
+## See docs/architecture/INPUT_CONTRACT.md. Read once per tick in _physics_process.
+var input := FighterInput.new()
+## Legacy adapters kept for existing tests/tools; new code must use `input`.
+var move_input := 0.0:
+    set(value):
+        move_input = value
+        input.set_axis(&"legacy", Vector2(value, 0.0))
+var jump_requested := false:
+    set(value):
+        if value:
+            input.tap(&"legacy", FighterInput.JUMP)
 var frost_visual: Node3D
 var animation_state := "Idle"
 var action_state := ""
@@ -50,6 +63,13 @@ func request_attack() -> void:
     attack_pending = true
     attack_started.emit(self)
 
+## Temporary S1 special (Y): visual placeholder only. Real specials arrive in #10.
+func request_special() -> void:
+    if not match_active or defeated_state or stun_time > 0.0 or action_time > 0.0:
+        return
+    request_pose("Parry", 0.4)
+    special_started.emit(self)
+
 func request_pose(pose: String, duration: float) -> void:
     if pose in ["Attack", "Block", "Parry", "Hit", "KO"]:
         action_state = pose
@@ -81,7 +101,7 @@ func reset_fighter() -> void:
     global_position = spawn_position
     velocity = Vector3.ZERO
     move_input = 0.0
-    jump_requested = false
+    input.release_all()
     health = 100
     defeated_state = false
     match_active = true
@@ -160,11 +180,11 @@ func _ai_axis() -> float:
                 return signf(ai_takeoff_x - global_position.x)
             ai_takeoff_x = INF
         if ai_jump_cooldown <= 0.0:
-            jump_requested = true
+            input.tap(&"ai", FighterInput.JUMP)
             ai_jump_cooldown = 0.9
     var attack_gap: Vector3 = opponent.global_position - global_position
     if absf(attack_gap.x) <= 1.5 and absf(attack_gap.y) <= 0.9:
-        request_attack()
+        input.tap(&"ai", FighterInput.ATTACK)
         return 0.0
     return signf(gap.x) if absf(gap.x) > 0.4 else 0.0
 
@@ -177,17 +197,32 @@ func _physics_process(delta: float) -> void:
         if attack_windup <= 0.0:
             attack_pending = false
             _resolve_attack()
-    var axis := 0.0
-    if match_active and not defeated_state and stun_time <= 0.0:
-        if player_controlled:
-            var keyboard_axis := float(int(Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D)) - int(Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_Q)))
-            axis = keyboard_axis if not is_zero_approx(keyboard_axis) else move_input
-        else:
-            axis = _ai_axis()
-        if jump_requested and is_on_floor():
-            velocity.y = jump_speed
-    jump_requested = false
-    velocity.x = clampf(axis, -1.0, 1.0) * move_speed + recoil
+    var can_act := match_active and not defeated_state and stun_time <= 0.0
+    if not player_controlled:
+        # The AI is just another input source: it writes intents, then they are consumed.
+        input.set_axis(&"ai", Vector2(_ai_axis(), 0.0) if can_act else Vector2.ZERO)
+    var intent: FighterInput.Frame = input.consume()
+    if not can_act:
+        intent = FighterInput.Frame.new()
+    _apply_actions(intent)
+    _apply_movement(intent, delta)
+    update_visual(delta)
+
+## COMBAT domain (#6 wiring now, #8 #9 #10 later): attack, special, guard.
+func _apply_actions(intent: FighterInput.Frame) -> void:
+    if intent.is_pressed(FighterInput.ATTACK):
+        request_attack()
+    if intent.is_pressed(FighterInput.SPECIAL):
+        request_special()
+    # Guard is held: refresh a short Block pose while B stays down (real guard in #9).
+    if intent.is_held(FighterInput.GUARD) and (action_state == "" or action_state == "Block"):
+        request_pose("Block", 0.1)
+
+## PHYSICS/MOVEMENT domain (#5): run, jump, gravity, platforms.
+func _apply_movement(intent: FighterInput.Frame, delta: float) -> void:
+    if intent.is_pressed(FighterInput.JUMP) and is_on_floor():
+        velocity.y = jump_speed
+    velocity.x = clampf(intent.move.x, -1.0, 1.0) * move_speed + recoil
     recoil = move_toward(recoil, 0.0, delta * 18.0)
     if not is_on_floor():
         velocity.y -= gravity * delta
@@ -198,15 +233,3 @@ func _physics_process(delta: float) -> void:
     if global_position.y < -8.0:
         global_position = spawn_position
         velocity = Vector3.ZERO
-    update_visual(delta)
-
-func _unhandled_key_input(event: InputEvent) -> void:
-    if player_controlled and match_active and not defeated_state and event is InputEventKey and event.pressed and not event.echo:
-        if event.keycode == KEY_SPACE or event.keycode == KEY_A:
-            jump_requested = true
-        elif event.keycode == KEY_X:
-            request_attack()
-        elif event.keycode == KEY_B:
-            request_pose("Block", 0.5)
-        elif event.keycode == KEY_Y:
-            request_pose("Parry", 0.4)
