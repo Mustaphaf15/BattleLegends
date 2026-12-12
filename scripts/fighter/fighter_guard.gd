@@ -25,7 +25,6 @@ enum State { NEUTRAL, GUARD, RELEASE }
 
 ## Métadonnées posées sur un HitInfo (le contrat n'a pas de champ dédié, voir rapport #9).
 const META_PUNISH_INDEX := &"perfect_punish_index"
-const META_PUNISH_FINISHER := &"perfect_punish_finisher"
 ## Poses de garde : durée d'un tick et demi, rafraîchie à chaque tick de garde.
 const POSE_HOLD := 1.5 / CombatTypes.TICK_RATE
 const OWN_POSES := ["Block", "Parry"]
@@ -131,7 +130,7 @@ func resolve_incoming(hit: RefCounted) -> int:
     if combat.specials.has_armor():
         return CombatTypes.Result.ARMORED
     if parry_stunned_ticks > 0:
-        if hit.has_meta(META_PUNISH_FINISHER):
+        if hit.is_finisher:
             # Le 4e coup éjecte et met fin au Parry-Stunned ; immunité ensuite.
             parry_stunned_ticks = 0
             parry_immunity_ticks = _stats().perfect_punish_immunity_ticks
@@ -166,7 +165,7 @@ func modify_outgoing(hit: RefCounted) -> void:
         hit.damage = int(round(hit.damage * stats.perfect_punish_multiplier))
         var eject: Vector2 = stats.perfect_punish_eject
         hit.knockback = Vector2(eject.x * hit.direction, eject.y)
-        hit.set_meta(META_PUNISH_FINISHER, true)
+        hit.is_finisher = true
     hit.damage = mini(hit.damage, room)
     hit.set_meta(META_PUNISH_INDEX, index)
 
@@ -179,7 +178,7 @@ func on_hit_landed(hit: RefCounted) -> void:
         return
     punish_hits = hit.get_meta(META_PUNISH_INDEX)
     punish_damage += hit.damage
-    if hit.has_meta(META_PUNISH_FINISHER):
+    if hit.is_finisher:
         _clear_punish()
 
 ## Attaquant : son coup a été paré → Parry-Stunned (sauf immunité post-Perfect Punish

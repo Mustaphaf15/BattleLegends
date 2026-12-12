@@ -230,7 +230,7 @@ func test_punish_window_expires() -> void:
     await t.wait_until(func() -> bool: return a.combat.guard.parry_stunned_ticks == 0, 60)
     await t.ticks(1)
     var late: RefCounted = b_hits_a(2, 4)
-    t.check(late.damage == 2 and not late.has_meta(&"perfect_punish_finisher"), "After the Parry-Stunned, the 4th hit must be a normal hit")
+    t.check(late.damage == 2 and not late.is_finisher, "After the Parry-Stunned, the 4th hit must be a normal hit")
     await reset_both()
 
 ## B encore maintenu après la parade : X sort de la garde (exception §4).
