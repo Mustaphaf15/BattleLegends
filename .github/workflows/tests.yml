@@ -1,0 +1,51 @@
+name: Headless tests
+
+# Issue #7 (M0, décision D7) : suite headless sur chaque PR vers main.
+# Léger : Godot 4.4.1 officiel (Linux x86_64), import puis tools/run_tests.sh.
+# Pas d'export APK, ni templates, ni SDK Android, ni émulateur.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.4.1
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache Godot binary
+        id: godot-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
+      - name: Install Godot ${{ env.GODOT_VERSION }}
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ~/godot
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" -O /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d ~/godot
+          mv ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 ~/godot/godot
+          chmod +x ~/godot/godot
+      - name: Import project (headless)
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          ~/godot/godot --version
+          timeout 180s ~/godot/godot --headless --editor --path . --quit
+      - name: Run headless test suite
+        timeout-minutes: 10
+        shell: bash
+        run: GODOT_BIN="$HOME/godot/godot" bash tools/run_tests.sh
