@@ -37,7 +37,7 @@ Statut actuel sur main : ✅ passe, ❌ échoue / non implémenté, — non appl
 | MOV-12 | Tolérance de bord | H | combattant immobile, centre à d ∈ {0 ; 0,1 ; 0,2 ; 0,25} m au-delà de chaque bord | reste supporté, enfoncement ≤ 0,02 m ; à d = 0,4 m il tombe | #5 | ❌ (traversable : enfoncement 0,04 m à d = 0,2, chute à d ≈ 0,27) |
 | MOV-13 | Aucune chute injustifiée | H | 600 ticks de marche aller-retour sur chaque plateforme, sans A | jamais sous le dessus de la plateforme de départ tant que le centre est dans les bornes ± 0,25 | #5 | à mesurer |
 | MOV-14 | Accélération / décélération | H | axe 0 → 1 → 0 | vitesse max atteinte en 6 ± 1 f, arrêt en ≤ 5 f | #5 | ❌ (instantané) |
-| MOV-15 | Saut court | H | A relâché au tick 1 | pic ≈ 0,58 m ± 0,1 | #5 | ❌ |
+| MOV-15 | Saut court | H | A relâché au tick 1 | pic ≈ 0,6 m ± 0,1 (décision 2026-12-12) | #5 | ❌ |
 | MOV-16 | Combattants restent sur le plan z = 0 | H | `test_architecture.gd` | `|z| < 0,001` | #5 | ✅ |
 | MOV-17 | Ressenti saut/plateformes | E | parcours sol → Left → Upper → Right → sol, 10 fois | aucune chute ou saut perdu observé | #5 | — |
 

@@ -123,7 +123,7 @@ Toutes les valeurs sont des **PROPOSITIONS** paramétrables.
 | `jump_speed` (1er saut) | 11,0 m/s | 11,0 m/s | 10,5 m/s | 2,33 m / 2,12 m de haut |
 | `gravity` montée | 26,0 m/s² | 26,0 m/s² | 26,0 m/s² | inchangé pour ne pas casser l'accessibilité |
 | Multiplicateur gravité en descente | 1,0 | 1,0 (option 1,3) | 1,0 | à tester ; >1 raccourcit les sauts |
-| Saut court (relâchement A pendant la montée) | absent | `velocity.y ×= 0,5` | idem | contrôle fin de hauteur |
+| Saut court (relâchement A pendant la montée) | absent | `velocity.y ×= k` (k ajusté par #5, ≈ 0,4–0,5) | idem | **cible validée : ≈ 0,6 m** |
 | Vitesse de chute max | aucune | 16 m/s | 17 m/s | ≤ 0,27 m/tick, très inférieur à l'épaisseur min. des plateformes (0,40 m) |
 | Sauts aériens | 0 | **1** | 1 | double saut |
 | `double_jump_speed` | — | 9,5 m/s (1,74 m) | 9,0 m/s (1,56 m) | |
@@ -136,7 +136,7 @@ Toutes les valeurs sont des **PROPOSITIONS** paramétrables.
 | Rebond champignon | 14,5 m/s, délai 0,8 s | inchangé ; restaure le saut aérien | | récupération |
 | Hors-zone | `y < −8` → respawn | selon mode (§10) | | |
 
-Hauteurs résultantes (Frost, valeurs proposées) : saut simple 2,33 m ; double saut au sommet 2,33 + 1,74 = **4,07 m** ; saut court ≈ 0,58 m (relâché au 1er tick).
+Hauteurs résultantes (Frost, valeurs proposées) : saut simple 2,33 m ; double saut au sommet 2,33 + 1,74 = **4,07 m** ; saut court ≈ 0,58 m (relâché au 1er tick, k = 0,5) ; **cible validée 2026-12-12 : ≈ 0,6 m ± 0,1**, le multiplicateur k est réglé par #5 pour l'atteindre sur la chaîne d'entrée réelle.
 
 ### 3.2 Hauteur de saut vs plateformes (invariant à préserver)
 
@@ -342,7 +342,8 @@ Référence actuelle : KO minimal 5,3 s (Frost), avantage sur hit −9 f → BAL
 
 - **Y = attaque spéciale** ; **B = garde maintenue et parade au timing** (le « parry (Y) » de la référence 2D est historique).
 - **La plateforme supérieure (UpperPlatform) doit être accessible depuis le sol grâce au double saut** : invariant à tester en headless (#5). Avec les valeurs proposées (§3.1), 4,07 m disponibles pour un dénivelé de 2,75 m.
-- Legend : voie garantie par la quête + tirage 1/100 000 configurable en possibilité supplémentaire (hors périmètre de ce document, voir #18/#19).
+- **Saut court ≈ 0,6 m** (A relâché pendant la montée), tolérance ± 0,1 m (MOV-15).
+- Legend : voie garantie par la quête + tirage 1/100 000 configurable par victoire éligible en possibilité supplémentaire ; la voie « million de kills » est **définitivement abandonnée** (hors périmètre de ce document, voir #18/#19).
 
 ### En attente
 
