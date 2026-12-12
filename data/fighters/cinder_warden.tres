@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="FighterStats" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/fighter/fighter_stats.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cinder_warden"
+display_name = "Cinder Warden"
+move_speed = 4.4
+jump_speed = 11.0
+gravity = 26.0
+double_jump_speed = 9.5
+max_air_jumps = 1
+coyote_ticks = 6
+jump_buffer_ticks = 6
+jump_release_multiplier = 0.36
+max_fall_speed = 16.0
+drop_through_ticks = 12
+drop_through_depth = 0.3
+drop_axis_threshold = -0.5
+one_way_min_tolerance = 0.1
+max_health = 100
+attack_damage = 9
+attack_interval = 0.9
+attack_windup = 0.14
+hitstun = 0.35
+recoil_speed = 3.0

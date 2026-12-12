@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://scripts/arena_3d.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/fighter_3d.tscn" id="2"]
@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/touch_controls.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="7"]
 [ext_resource type="Material" path="res://scenes/platform_material.tres" id="8"]
+[ext_resource type="Resource" path="res://data/fighters/cinder_warden.tres" id="cinder_warden_stats"]
 
 [sub_resource type="Environment" id="ArenaEnvironment"]
 background_mode = 1
@@ -128,9 +129,7 @@ spawn_position = Vector3(-3.5, 0.6, 0)
 [node name="Bot" parent="." instance=ExtResource("2")]
 position = Vector3(3.5, 0.6, 0)
 player_controlled = false
-move_speed = 4.4
-attack_interval = 0.9
-attack_damage = 9
+stats = ExtResource("cinder_warden_stats")
 spawn_position = Vector3(3.5, 0.6, 0)
 
 [node name="Body" parent="Bot" index="0"]
