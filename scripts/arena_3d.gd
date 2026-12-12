@@ -1,5 +1,8 @@
 extends Node3D
 
+const FighterInput = preload("res://scripts/input/fighter_input.gd")
+const KeyboardInputSource = preload("res://scripts/input/keyboard_input_source.gd")
+
 ## Arena coordinates baseline rounds; formal modes arrive in task08.
 @onready var player = $Frost
 @onready var bot = $Bot
@@ -11,12 +14,21 @@ func _ready() -> void:
     player.defeated.connect(_on_defeated)
     bot.defeated.connect(_on_defeated)
     $Interface/ReferenceButton.pressed.connect(_open_reference)
-    $Interface/Left.button_down.connect(func() -> void: player.move_input = -1.0)
-    $Interface/Left.button_up.connect(func() -> void: player.move_input = 0.0)
-    $Interface/Right.button_down.connect(func() -> void: player.move_input = 1.0)
-    $Interface/Right.button_up.connect(func() -> void: player.move_input = 0.0)
-    $Interface/Attack.pressed.connect(player.request_attack)
-    $Interface/Jump.pressed.connect(func() -> void: player.jump_requested = true)
+    var keyboard := KeyboardInputSource.new()
+    keyboard.name = "KeyboardInput"
+    keyboard.target = player.input
+    add_child(keyboard)
+    # Provisional touch buttons, routed through the S1 input contract (one source id
+    # per control). The real multitouch controls replace them in #6.
+    var touch: FighterInput = player.input
+    $Interface/Left.button_down.connect(func() -> void: touch.set_axis(&"touch_left", Vector2.LEFT))
+    $Interface/Left.button_up.connect(func() -> void: touch.set_axis(&"touch_left", Vector2.ZERO))
+    $Interface/Right.button_down.connect(func() -> void: touch.set_axis(&"touch_right", Vector2.RIGHT))
+    $Interface/Right.button_up.connect(func() -> void: touch.set_axis(&"touch_right", Vector2.ZERO))
+    $Interface/Attack.button_down.connect(func() -> void: touch.press(&"touch_attack", FighterInput.ATTACK))
+    $Interface/Attack.button_up.connect(func() -> void: touch.release(&"touch_attack", FighterInput.ATTACK))
+    $Interface/Jump.button_down.connect(func() -> void: touch.press(&"touch_jump", FighterInput.JUMP))
+    $Interface/Jump.button_up.connect(func() -> void: touch.release(&"touch_jump", FighterInput.JUMP))
     $Interface/Replay.pressed.connect(restart_match)
 
 func _process(_delta: float) -> void:
@@ -45,7 +57,7 @@ func _notification(what: int) -> void:
     if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
         if is_instance_valid(player):
             player.move_input = 0.0
-            player.jump_requested = false
+            player.input.release_all()
 
 func _open_reference() -> void:
     get_tree().change_scene_to_file("res://scenes/arena.tscn")
