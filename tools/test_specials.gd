@@ -19,16 +19,6 @@ const DOWN := Vector2(0, -1)
 const FORWARD := Vector2(1, 0)
 const NEUTRAL := Vector2.ZERO
 
-## Garde de test : renvoie ARMORED quand le porteur a l'armure de son spécial
-## (interface proposée à #9 : combat.specials.has_armor()).
-const ARMOR_GUARD := """
-extends "res://scripts/fighter/fighter_guard.gd"
-func resolve_incoming(hit: RefCounted) -> int:
-    if combat.specials.has_armor():
-        return 3
-    return 0
-"""
-
 const KITS := {
     &"frost": {&"neutral": "Éclat de givre", &"side": "Glissade de glace", &"up": "Ascension cristalline", &"down": "Mur de glace"},
     &"cinder_warden": {&"neutral": "Braise lancée", &"side": "Charge du marteau", &"up": "Éruption", &"down": "Frappe sismique"},
@@ -209,13 +199,9 @@ func test_cinder_hammer() -> void:
     t.check(a.health == 100 - data.damage, "Hammer charge must deal %d (hp %d)" % [data.damage, a.health])
     await check_cooldown(b, FORWARD, data)
     await reset_both()
-    # Armure d'un coup : une garde qui lit has_armor() renvoie ARMORED une seule fois.
+    # Armure d'un coup : la vraie garde (#9) lit has_armor() et renvoie ARMORED une fois.
     await place(-20.0, 0.0)
     b.facing = 1.0
-    var guard_script := GDScript.new()
-    guard_script.source_code = ARMOR_GUARD
-    guard_script.reload()
-    b.combat.guard.set_script(guard_script)
     var jab := AttackData.new()
     jab.damage = 3
     jab.hitstun = 20
@@ -229,7 +215,6 @@ func test_cinder_hammer() -> void:
     t.check(not b.combat.specials.has_armor(), "Armor absorbs one hit only")
     var second: int = a.combat.deliver_hit(b, HitInfo.from_attack(jab, a, 1.0))
     t.check(second == CombatTypes.Result.HIT and not b.combat.specials.is_busy() and b.stun_time > 0.0, "Second hit must interrupt the charge")
-    b.combat.guard.set_script(load("res://scripts/fighter/fighter_guard.gd"))
     await reset_both()
 
 func test_cinder_eruption() -> void:
