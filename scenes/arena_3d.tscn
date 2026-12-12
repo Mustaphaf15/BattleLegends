@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/arena_3d.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/fighter_3d.tscn" id="2"]
@@ -6,6 +6,8 @@
 
 [ext_resource type="Script" path="res://scripts/forest_arena.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/one_way_platform.gd" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/ui/touch_controls.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="7"]
 
 [sub_resource type="Environment" id="ArenaEnvironment"]
 background_mode = 1
@@ -108,47 +110,17 @@ offset_top = 66.0
 offset_right = 900.0
 offset_bottom = 100.0
 theme_override_font_sizes/font_size = 20
-text = "Frost • Q D / Flèches : déplacement • Espace : saut • X : attaque • B/Y : poses"
+text = "Frost • Q D / Flèches : déplacement • Espace/A : saut • X : attaque • Y : spécial • B : garde • Échap : pause"
 
 [node name="ReferenceButton" type="Button" parent="Interface"]
-offset_left = 1000.0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -280.0
 offset_top = 24.0
-offset_right = 1250.0
+offset_right = -30.0
 offset_bottom = 76.0
 theme_override_font_sizes/font_size = 20
 text = "RÉFÉRENCE 2D"
-
-[node name="Left" type="Button" parent="Interface"]
-offset_left = 30.0
-offset_top = 590.0
-offset_right = 150.0
-offset_bottom = 690.0
-theme_override_font_sizes/font_size = 32
-text = "◀"
-
-[node name="Right" type="Button" parent="Interface"]
-offset_left = 175.0
-offset_top = 590.0
-offset_right = 295.0
-offset_bottom = 690.0
-theme_override_font_sizes/font_size = 32
-text = "▶"
-
-[node name="Jump" type="Button" parent="Interface"]
-offset_left = 1080.0
-offset_top = 590.0
-offset_right = 1250.0
-offset_bottom = 690.0
-theme_override_font_sizes/font_size = 26
-text = "SAUT"
-
-[node name="Attack" type="Button" parent="Interface"]
-offset_left = 875.0
-offset_top = 590.0
-offset_right = 1050.0
-offset_bottom = 690.0
-theme_override_font_sizes/font_size = 26
-text = "X ATTAQUE"
 
 [node name="PlayerHealth" type="ProgressBar" parent="Interface"]
 offset_left = 30.0
@@ -158,28 +130,38 @@ offset_bottom = 138.0
 value = 100.0
 
 [node name="BotHealth" type="ProgressBar" parent="Interface"]
-offset_left = 930.0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -350.0
 offset_top = 110.0
-offset_right = 1250.0
+offset_right = -30.0
 offset_bottom = 138.0
 value = 100.0
 
 [node name="MatchMessage" type="Label" parent="Interface"]
-offset_left = 380.0
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -260.0
 offset_top = 110.0
-offset_right = 900.0
+offset_right = 260.0
 offset_bottom = 148.0
 theme_override_font_sizes/font_size = 24
 text = "FROST VS CINDER WARDEN"
 horizontal_alignment = 1
 
+[node name="TouchControls" parent="Interface" instance=ExtResource("6")]
+
 [node name="Replay" type="Button" parent="Interface"]
 visible = false
-offset_left = 490.0
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -150.0
 offset_top = 240.0
-offset_right = 790.0
+offset_right = 150.0
 offset_bottom = 310.0
 theme_override_font_sizes/font_size = 28
 text = "REJOUER"
+
+[node name="PauseMenu" parent="Interface" instance=ExtResource("7")]
 
 [editable path="Bot"]
