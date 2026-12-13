@@ -263,7 +263,7 @@ func _impact_point(hit: RefCounted) -> Vector3:
         height = clampf(hit.attack.hitbox_center.y, 0.4, 1.9)
     if hit.source != null and is_instance_valid(hit.source) and hit.source != hit.attacker and hit.source is Node3D:
         height = clampf((hit.source as Node3D).global_position.y - base.y, 0.3, 2.0)
-    return base + Vector3(-hit.direction * 0.3, height, 0.4)
+    return base + Vector3(-hit.direction * 0.3, height, 0.7)
 
 func _on_hit_resolved(_defender: Node, hit: RefCounted) -> void:
     var visual = fighter.get("frost_visual")
@@ -394,7 +394,7 @@ func _tick_meshes() -> void:
 
 func _show_spark(point: Vector3, direction: float, damage: int, color: Color) -> void:
     _hits += 1
-    last_spark_scale = clampf(0.35 + 0.06 * damage, 0.45, 1.3)
+    last_spark_scale = clampf(0.5 + 0.08 * damage, 0.6, 1.6)
     _spark_material.albedo_color = color
     spark.global_position = point
     # Branche principale dans le sens du coup, légère variation d'angle d'un coup à l'autre.

@@ -98,7 +98,7 @@ Le modèle et ses 9 animations de base ne changent pas. Une **couche procédural
 
 | Évènement | Effet |
 |---|---|
-| HIT | Étincelle en étoile **orientée** dans le sens du coup. Sa **taille est proportionnelle aux dégâts** (0,35 + 0,06 × dégâts, bornée à [0,45 ; 1,3]). Sa **couleur est celle de l'attaquant** : cyan glacé pour Frost, braise orange pour Cinder. Le joueur voit ainsi qui a touché qui. L'étincelle apparaît du côté de l'attaquant, reste pleine taille pendant le hitstop, puis s'accompagne d'une rafale de particules |
+| HIT | Étincelle en étoile **orientée** dans le sens du coup. Sa **taille est proportionnelle aux dégâts** (0,5 + 0,08 × dégâts, bornée à [0,6 ; 1,6], agrandie après une première capture où elle était trop discrète). Sa **couleur est celle de l'attaquant** : cyan glacé pour Frost, braise orange pour Cinder. Le joueur voit ainsi qui a touché qui. L'étincelle apparaît du côté de l'attaquant, reste pleine taille pendant le hitstop, puis s'accompagne d'une rafale de particules |
 | BLOCKED | Petite étincelle acier neutre et bouclier hexagonal qui s'illumine |
 | PARRIED | Anneau qui s'élargit, rafale radiale blanche et flash du modèle |
 | ARMORED | Étincelle de braise |
