@@ -143,7 +143,7 @@ Le propriétaire a nommé cinq royaumes sans leur attribuer d'élément. L'assoc
 Notes :
 - *Alternative à arbitrer* : « Thaloria » peut évoquer la mer à certaines oreilles. Si le propriétaire préfère un royaume des eaux, Terra devrait alors être rattachée à un autre royaume, et un royaume reste sans élément terre.
 - Rattacher **l'arène actuelle (forêt magique) à Elyndor** permet de ne rien changer à l'existant.
-- Chaque palette garde le fond sombre et désaturé de l'arène livrée (`#091221`) pour que les personnages se détachent ; une seule couleur d'accent lumineuse par royaume (contrainte de lisibilité mobile, à confirmer par #11).
+- **Règle visuelle des décors (décision du 2026-12-13, #11, remplace l'ancienne règle « fond sombre `#091221` pour chaque royaume »)** : chaque royaume a sa palette propre ; le décor reste moins saturé que les combattants ; une bande sombre en haut de l'écran garde l'interface lisible (titre, barres de vie). Une seule couleur d'accent lumineuse par royaume reste la règle. Détail et exemple appliqué (Elyndor suspendue) : `docs/design/ART_DIRECTION_ARENES.md`.
 
 ### 2.5 Personnages : royaume → rôle → style de combat (sans chiffres)
 
