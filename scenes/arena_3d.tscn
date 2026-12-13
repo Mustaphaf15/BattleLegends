@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://scripts/arena_3d.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/fighter_3d.tscn" id="2"]
@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://scripts/arena/sky_island.gd" id="sky_island"]
 [ext_resource type="Resource" path="res://materials/arenas/elyndor_suspendue.tres" id="elyndor_theme"]
 [ext_resource type="Script" path="res://scripts/world/luna_rescue.gd" id="luna_rescue"]
+[ext_resource type="Resource" path="res://data/ai/normal.tres" id="ai_normal"]
 
 [sub_resource type="Environment" id="ArenaEnvironment"]
 background_mode = 1
@@ -126,6 +127,7 @@ position = Vector3(3.5, 0.6, 0)
 player_controlled = false
 stats = ExtResource("cinder_warden_stats")
 spawn_position = Vector3(3.5, 0.6, 0)
+ai_profile = ExtResource("ai_normal")
 
 [node name="Body" parent="Bot" index="0"]
 material_override = SubResource("OpponentMaterial")
