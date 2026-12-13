@@ -1,8 +1,9 @@
 # Direction artistique des arènes — prototype « Forêt d'Elyndor suspendue »
 
-> Issues : #11 (direction artistique), #13 (forêt enchantée). Statut : **PROTOTYPE**.
-> Toute la direction ci-dessous est une **PROPOSITION** : rien n'est validé par le
-> propriétaire tant que les captures n'ont pas été revues sur un vrai téléphone.
+> Issues : #11 (direction artistique), #13 (forêt enchantée). Statut : **ADOPTÉE le 2026-12-13**
+> (décision de l'orchestrateur, avec l'autonomie confiée par le propriétaire) : île suspendue,
+> zoom actuel (`size` 15) et liseré activé par défaut. Un mode « effets réduits » (§10) existe
+> pour les téléphones modestes. La palette des autres royaumes reste une PROPOSITION.
 
 ## 1. Constat de départ (arène livrée avant ce prototype)
 
@@ -91,10 +92,10 @@ Source unique : `materials/arenas/elyndor_suspendue.tres` (ressource `ArenaTheme
 | Lucioles | `#ffe58a` |
 | Liseré des combattants | `#08111f` |
 
-Écart assumé avec la bible : `docs/lore/BIBLE.md` §2.4 proposait de garder pour chaque royaume
-« le fond sombre et désaturé de l'arène livrée (`#091221`) ». Le propriétaire demande des couleurs
-vives. La lisibilité ne repose donc plus sur un fond sombre, mais sur les règles du §5.
-**À arbitrer** : mettre à jour la note de la bible si la direction est retenue.
+Règle de la bible mise à jour le 2026-12-13 (`docs/lore/BIBLE.md` §2.4) : « chaque royaume a sa
+palette propre ; le décor reste moins saturé que les combattants ; une bande sombre en haut garde
+l'interface lisible ». Elle remplace l'ancien « fond sombre `#091221` pour chaque royaume ».
+La lisibilité repose sur les règles du §5.
 
 ## 5. Règles de lisibilité
 
@@ -202,11 +203,42 @@ Points d'attention mobile :
 - Aucune lumière supplémentaire avec ombre ; la lumière de contour est sans ombre.
 - Aucun effet propre à Forward+ (pas de SDFGI, pas de brouillard volumétrique, pas de glow).
 
-## 9. Ce qui reste PROPOSITION / à décider
+## 9. Décisions et points ouverts
 
-- La direction entière (île suspendue, aube émeraude-cyan) et la palette.
-- Le cadrage (`size` 15, §6) et le compromis de centrage.
-- Le liseré sombre et la lumière de contour sur les personnages (activés par défaut).
-- La mise à jour de la bible §2.4 (fond sombre → fond vif mais calme derrière les combattants).
-- La généralisation aux autres royaumes : rien n'est fait tant que le propriétaire n'a pas vu le
-  rendu sur son téléphone.
+Adopté le 2026-12-13 : la direction « Elyndor suspendue », le cadrage (`size` 15), le liseré et la
+lumière de contour activés par défaut, la nouvelle règle de la bible §2.4, le mode « effets réduits ».
+
+Reste PROPOSITION :
+- la palette « Aube d'Elyndor » dans le détail ;
+- la généralisation aux autres royaumes (rien n'est fait) ;
+- le rendu sur un vrai téléphone : les captures viennent toutes d'un redroid à rendu logiciel.
+
+## 10. Mode « effets réduits » (réglage joueur)
+
+Menu pause → *Affichage et confort* → **Effets réduits** (désactivé par défaut). Enregistré dans
+`user://settings.cfg` (`GameSettings`, `scripts/settings/game_settings.gd`) et appliqué à chaud
+(`SkyIsland.apply_reduced_effects(bool)`, appelé par `scripts/arena_3d.gd`, `_apply_settings()`).
+
+| Élément | Complet | Effets réduits |
+|---|---|---|
+| Liseré des combattants (`material_overlay`) | oui | retiré (seul notre matériau est retiré ; un autre overlay est laissé) |
+| Lumière de contour (`RimLight`) | visible | masquée |
+| Rayons (`LightRay` ×4), chutes de lumière latérales (×2), nuages du vide (`VoidMist`) | visibles | masqués |
+| Ciel, brume d'horizon, voile de lisibilité, canopée, chute de lumière centrale | visibles | **conservés** (identité de l'arène, lisibilité) |
+| Particules du décor (poussière d'Éther, lucioles de la forêt) | 14 + 18 | ≈ 35 % : 5 + 6 |
+| VFX et shake caméra (#12) | complets | allégés par le composant de #12 (`set_reduced_effects`) |
+
+Mesures (`tools/measure_arena_render.gd`, option `-- --reduced-effects` ; estimation headless,
+pas une mesure GPU) :
+
+| Mesure | Complet | Effets réduits |
+|---|---|---|
+| Appels de dessin estimés (sans ombres) | 138 | 79 |
+| dont transparents | 10 | 3 |
+| MeshInstance3D visibles | 76 | 69 |
+| Particules (instances) | 32 | 11 |
+| Triangles | 7 201 | 6 683 |
+| Lumières visibles | 3 | 2 |
+
+Option voisine : **Secousses de l'écran** (`screen_shake`, activé par défaut) coupe le shake
+caméra (et les vibrations éventuelles) de #12, pour le confort.
