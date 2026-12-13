@@ -135,7 +135,7 @@ En headless (tests, CI), le son est choisi et journalisé, mais pas joué : joue
 - **Ce qui bouge** : seuls `h_offset` et `v_offset` de la caméra. Ils sont restaurés à la fin ; le cadrage de l'arène et sa transformation restent intacts.
 - **Désactivation** : par combattant avec `CombatVfx.effects_shake = false`, ou globalement avec le mode « effets réduits ».
 
-### 2.5 Option « effets réduits » (à brancher par l'agent UI)
+### 2.5 Option « effets réduits » et réglage « secousses » (branchés)
 
 ```gdscript
 CombatVfx.set_reduced_effects(true)   # statique : vaut pour tous les combattants
@@ -150,6 +150,12 @@ Effet de l'option :
 
 La méthode est statique : on peut l'appeler sur la classe (`class_name CombatVfx`), sur le script préchargé ou sur n'importe quel nœud `CombatVfx`.
 
+Branchement réalisé dans `scripts/arena_3d.gd`, `_apply_settings()`, rappelée à chaque `settings_changed` :
+- `GameSettings.reduced_effects` appelle `CombatVfx.set_reduced_effects()` ;
+- `GameSettings.screen_shake = false` met `effects_shake = false` sur le `CombatVfx` de chaque combattant.
+
+Le liseré de l'arène est reposé quand on revient aux effets complets. Un VFX visible à cet instant ne le garde pas : `CombatVfx` remet le `material_overlay` de ses maillages à `null` à chaque tick.
+
 ## 3. Budget mobile (GL Compatibility)
 
 - **Émetteurs** : 2 `CPUParticles3D` par combattant. Un **registre global** limite à **3 le nombre d'émetteurs en émission** dans toute la scène (2 en effets réduits) ; au-delà, le plus ancien est coupé. Chaque rafale compte au plus 6 + dégâts particules, en petits cubes opaques et non éclairés, sans transparence.
@@ -161,7 +167,7 @@ La méthode est statique : on peut l'appeler sur la classe (`class_name CombatVf
   |---|---|---|
   | Appels de dessin au repos (scène complète) | 138 | 138 (VFX cachés : +0) |
   | Pic VFX, toutes les sources visibles à la fois | — | +9 : 2 étincelles, 2 anneaux, 2 boucliers et 3 émetteurs |
-  | Nœuds de scène | 175 | 193 |
+  | Nœuds de scène | 175 | 193 (+18), 207 après la fusion de #44 |
 
 ## 4. Tests (`tools/test_combat_vfx.gd`)
 
@@ -174,6 +180,7 @@ La méthode est statique : on peut l'appeler sur la classe (`class_name CombatVf
 - **Budget** : 3 émetteurs au plus sous charge (le pic atteint exactement 3), 2 en effets réduits avec moitié moins de particules ; aucun VFX visible au repos ; liseré intact dans l'arène.
 - **Saut et atterrissage** : sons, poussière, étirement puis tassement, retour à l'échelle 1.
 - **Sons** : 7 flux générés, courts, crête modérée, bus SFX présent.
+- **Réglages** : `reduced_effects` et `screen_shake` de `GameSettings` atteignent `CombatVfx` par `arena_3d._apply_settings()`.
 
 ## 5. Écarts restants et suites proposées
 
