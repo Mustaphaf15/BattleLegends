@@ -4,9 +4,9 @@ extends Node3D
 ## Quand un combattant tombe dans le vide sous `fall_threshold_y`, une silhouette
 ## lumineuse (halo lunaire, voile et phalènes de lumière) le remonte vers la plateforme
 ## principale, au plus `rescues_per_fighter` fois par match et par combattant.
-## - `rescues_per_fighter = 0` désactive la mécanique (mode compétition) : le comportement
-##   d'avant #13 reste inchangé (réapparition au point de départ sous y = −8, sans dégâts,
-##   par le Motor).
+## - `rescues_per_fighter = 0` désactive la mécanique (préréglage compétitif, Smash) ; la
+##   chute relève alors de la règle du mode (MatchRules.fall_rule, #14) : sans mode, la
+##   réapparition au départ sous y = −8, sans dégâts, par le Motor.
 ## - Même règle, même trajectoire (en miroir) et même durée pour les deux combattants :
 ##   aucun tirage, aucune dépendance aux statistiques du combattant.
 ## - Aucun dégât. Le combattant est intouchable et sans commande pendant le portage puis
@@ -18,7 +18,8 @@ extends Node3D
 ##   rendu non éclairé et translucide sur la couche du décor ; elle n'est jamais enfant
 ##   d'un combattant.
 ## Ne modifie aucun script de `scripts/fighter*` : n'utilise que l'API publique
-## (`match_active`, `defeated_state`, `motor.launch`, `combat.apply_stun`).
+## (`match_active`, `defeated_state`, `motor.launch`, `combat.apply_stun`,
+## `combat.set_intangible_ticks` au retour, #48).
 ## Toutes les valeurs sont des PROPOSITIONS réglables (@export).
 
 const OneWayPlatform = preload("res://scripts/one_way_platform.gd")
@@ -43,6 +44,11 @@ enum Phase { IDLE, CARRY, DESCENT }
 @export var carry_ticks := 72
 ## Descente libre après le lâcher : au-delà, le combattant est rendu actif quand même.
 @export var max_descent_ticks := 90
+## Intangibilité au retour (#48) : jouable mais intouchable pendant ces ticks après
+## l'atterrissage (combat.set_intangible_ticks ; s'arrête s'il attaque). Le point de lâcher
+## étant fixe, l'adversaire ne peut pas l'y attendre pour frapper gratuitement. 0 = aucune.
+## Le mode (MatchRules.rescue_intangible_ticks) l'écrit au démarrage du match.
+@export_range(0, 600) var release_intangible_ticks := 30
 ## Colonne de remontée, à cette distance du bord de la plateforme principale (m).
 @export var column_margin := 1.8
 ## Point de lâcher : à cette distance à l'intérieur du bord (m)...
@@ -233,6 +239,7 @@ func _finish(fighter, state: RescueState) -> void:
     state.fade = FADE_TICKS
     if not _match_over and not fighter.defeated_state:
         fighter.match_active = true
+        fighter.combat.set_intangible_ticks(release_intangible_ticks)
     rescue_finished.emit(fighter)
 
 func _play_sfx() -> void:

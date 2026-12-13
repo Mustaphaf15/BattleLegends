@@ -35,7 +35,7 @@ Tout coup passe par **`combat.deliver_hit(cible, hit) -> Result`** côté attaqu
 
 1. **Attaquant** `hit.defender = cible`, puis `guard.modify_outgoing(hit)` : par exemple le multiplicateur ×1,5 du Perfect Punish (#9).
 2. **Défenseur** `combat.receive_hit_info(hit)` :
-   - KO ou manche finie : `IGNORED`, sans consulter la garde ;
+   - KO, manche finie ou **intangible** (§9) : `IGNORED`, sans consulter la garde ;
    - sinon `result = guard.resolve_incoming(hit)` (#9 décide garde, parade ou coup ; il peut ajuster `hit`, par exemple `hit.hitstop = 8` sur une parade) ;
    - application par le corps :
      - `HIT` : dégâts, `hitstun` en ticks, pose Hit, annulation du windup ; puis `guard.on_damaged(hit)` et `specials.on_interrupted(hit)`, qui annulent garde et spécial en cours ;
@@ -134,7 +134,31 @@ signature de ce contrat ne change. Détail et valeurs : `docs/design/WORLD_AUDIT
   le Motor du combattant tourne avant `LunaRescue` à chaque tick, la position portée l'emporte.
 - **Arène** (`scripts/arena_3d.gd`) : `setup([player, bot])` au démarrage, `cancel_all()` au KO,
   `reset_match()` dans `restart_match()` avant `reset_fighter()`.
-- Le filet de sécurité du Motor (réapparition sous y = −8) est inchangé : il s'applique quand
-  aucun sauvetage ne reste.
-- Évolution **proposée** (non implémentée) : `combat.set_intangible_ticks(n)`, pour un
-  combattant intouchable mais jouable juste après l'atterrissage.
+- Le filet de sécurité du Motor (sous y = −8) s'applique quand aucun sauvetage ne reste ; depuis
+  #14, il suit la règle du mode (§9, `motor.fall_handler`).
+- **#48** : au retour (`rescue_finished`), `combat.set_intangible_ticks(release_intangible_ticks)`
+  (30 ticks) : jouable mais intouchable, l'adversaire ne peut plus attendre au point de lâcher.
+
+## 9. Extension S4 : modes de jeu (#14) et intangibilité (#48)
+
+Détail, formules et valeurs : `docs/design/MODES.md`. Aucune signature existante ne change ;
+ajouts minimaux et rétrocompatibles (sans mode, comportement d'avant #14).
+
+**Combat (`fighter_combat.gd`)**
+
+| Ajout | Rôle |
+|---|---|
+| `set_intangible_ticks(n)`, `is_intangible()`, `intangible_ticks` | Intangibilité : tant que > 0, `receive_hit_info` renvoie **IGNORED** (pas de dégâts, de hitstop, de hooks de garde ; `hit_resolved` émis avec IGNORED). Le combattant reste jouable (`can_act()` inchangé). Décomptée en ticks propres dans `tick_timers` (pas pendant le hitstop). Ne raccourcit jamais une intangibilité plus longue. S'arrête dès qu'il lance une attaque ou un spécial. Remise à 0 par `reset()`. |
+| `match_rules` (MatchRules ou null), `damage_percent` | Écrits par l'arène. En Smash, les dégâts montent `damage_percent` au lieu de baisser `health` ; sur HIT, `hit.knockback` est remplacé par l'éjection (formule de MODES.md §5.2) **avant** `hit_resolved`, puis `motor.launch(éjection, verrou)` est appelé après. |
+| `apply_environment_damage(n)` | Règle de mode : dégâts hors coup (pénalité de chute), sans garde ni hitstun ; KO à 0 PV. |
+| `knock_out()` | Règle de mode : KO immédiat (dernière vie perdue en Smash). Émet `defeated`. |
+
+**Motor (`fighter_motor.gd`)** : `fall_handler: Callable` et `FALL_LIMIT_Y = −8`. Sous ce seuil, si
+`fall_handler` est valide, il est appelé avec le combattant (il doit le replacer) ; sinon,
+réapparition gratuite comme avant.
+
+**Arène** : `MatchController` (`scripts/modes/match_controller.gd`) pose `match_rules` et
+`fall_handler` sur les deux combattants, règle Luna (`rescues_per_fighter`,
+`release_intangible_ticks`), surveille les zones d'éjection en Smash et gère vies,
+réapparition (`set_intangible_ticks(90)`) et KO. Tests : `tools/test_intangible.gd`,
+`tools/test_modes_*.gd`.

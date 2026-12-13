@@ -72,13 +72,28 @@ theme_override_font_sizes/font_size = 30
 text = "PAUSE"
 horizontal_alignment = 1
 
-[node name="Resume" type="Button" parent="Panel/Rows"]
+[node name="Buttons" type="HBoxContainer" parent="Panel/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Resume" type="Button" parent="Panel/Rows/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 2.0
 theme_override_font_sizes/font_size = 24
 theme_override_styles/normal = SubResource("ButtonStyle")
 text = "REPRENDRE"
+
+[node name="Modes" type="Button" parent="Panel/Rows/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
+theme_override_styles/normal = SubResource("ButtonStyle")
+text = "MODES"
 
 [node name="Columns" type="HBoxContainer" parent="Panel/Rows"]
 layout_mode = 2

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="MatchRules" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/modes/match_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"survival"
+display_name = "SURVIVAL"
+description = "Barre de PV. KO à 0 PV. Luna te sauve une fois."
+kind = 0
+fall_rule = 1
+fall_damage = 15
+respawn_intangible_ticks = 90
+rescues_per_fighter = 1
+rescue_intangible_ticks = 30

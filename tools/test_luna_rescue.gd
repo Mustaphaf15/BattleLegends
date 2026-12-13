@@ -3,8 +3,9 @@ extends SceneTree
 ## Issue #13 : sauvetage de Luna (scripts/world/luna_rescue.gd), sur la vraie scène 3D.
 ## 1. Sauvetage unique : chute sous le seuil -> portage -> retour sur la plateforme
 ##    principale, sans dégâts, intouchable pendant le portage, puis actif à l'atterrissage.
-## 2. Deuxième chute : pas de second sauvetage ; comportement d'avant #13 conservé
-##    (réapparition au point de départ sous y = -8, sans dégâts ni défaite).
+## 2. Deuxième chute : pas de second sauvetage ; la règle de chute du mode s'applique
+##    (#14/#48, Survival par défaut : réapparition au point de départ sous y = -8,
+##    −fall_damage PV, sans défaite). Avant #14 : réapparition sans dégâts.
 ## 3. Désactivé à 0 (mode compétition) : aucun sauvetage, aucune silhouette.
 ## 4. Symétrie : deux chutes en miroir -> mêmes ticks, trajectoires en miroir exact.
 ## 5. Luna n'est pas un combattant ; le redémarrage du match rend le sauvetage ;
@@ -93,7 +94,8 @@ func _test_single_rescue() -> void:
     for _i in 30:
         await physics_frame
     check(not visual.visible, "Silhouette fades out after the rescue")
-    # Second fall: no second rescue, the pre-#13 behaviour (respawn, no damage) is kept.
+    # Second fall: no second rescue. #14/#48: the mode's fall rule applies (Survival:
+    # respawn at the start point, −fall_damage HP, no defeat). Before #14 it was free.
     _drop(frost, 12.0)
     var respawned := false
     for tick in 120:
@@ -102,7 +104,8 @@ func _test_single_rescue() -> void:
             respawned = true
             break
     check(started.size() == 1, "No second rescue in the same match")
-    check(respawned and frost.health == health and frost.match_active and not frost.defeated_state, "Second fall keeps the old respawn (spawn point, no damage, no defeat)")
+    var penalty: int = arena.match_rules.fall_damage
+    check(respawned and frost.health == health - penalty and frost.match_active and not frost.defeated_state, "Second fall: Survival respawn (spawn point, -%d HP, no defeat; was free before #14) (%d)" % [penalty, frost.health])
     # A new match gives the rescue back.
     arena.restart_match()
     check(luna.rescues_left(frost) == 1 and not luna.is_rescuing(frost), "restart_match gives the rescue back")

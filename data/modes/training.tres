@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="MatchRules" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/modes/match_rules.gd" id="1"]
+[ext_resource type="Resource" path="res://data/ai/training_idle.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"training"
+display_name = "ENTRAÎNEMENT"
+description = "Mannequin immobile, PV infinis. Pause > MODES pour sortir."
+kind = 0
+fall_rule = 0
+respawn_intangible_ticks = 0
+rescues_per_fighter = 0
+rescue_intangible_ticks = 30
+training = ExtResource("2")
+uses_ai_level = false

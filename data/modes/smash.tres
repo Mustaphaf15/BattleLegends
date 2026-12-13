@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="MatchRules" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/modes/match_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"smash"
+display_name = "SMASH"
+description = "Les dégâts font monter le %. Éjecte l'adversaire : 3 vies."
+kind = 1
+fall_rule = 2
+respawn_intangible_ticks = 90
+rescues_per_fighter = 0
+rescue_intangible_ticks = 30
+stocks = 3

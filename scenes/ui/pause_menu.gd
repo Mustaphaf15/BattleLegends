@@ -12,6 +12,8 @@ extends Control
 signal opened
 signal closed
 signal config_changed
+## « MODES » (#14) : retour à l'écran de sélection des modes (l'arène s'en charge).
+signal modes_requested
 
 var config: TouchControlsConfig
 var settings: GameSettings:
@@ -25,6 +27,7 @@ const MIN_ROW := 56.0
 const MAX_ROW := 104.0
 
 @onready var resume_button: Button = %Resume
+@onready var modes_button: Button = %Modes
 @onready var left_handed_toggle: CheckButton = %LeftHanded
 @onready var size_slider: HSlider = %Size
 @onready var opacity_slider: HSlider = %Opacity
@@ -35,6 +38,7 @@ func _ready() -> void:
     process_mode = Node.PROCESS_MODE_ALWAYS
     hide()
     resume_button.pressed.connect(close)
+    modes_button.pressed.connect(_on_modes_pressed)
     left_handed_toggle.toggled.connect(_on_setting_changed.unbind(1))
     size_slider.value_changed.connect(_on_setting_changed.unbind(1))
     opacity_slider.value_changed.connect(_on_setting_changed.unbind(1))
@@ -46,7 +50,7 @@ func _ready() -> void:
 
 ## Every control a finger can use (tests check their size against 48 dp).
 func interactive_controls() -> Array[Control]:
-    return [resume_button, left_handed_toggle, size_slider, opacity_slider, reduced_effects_toggle, screen_shake_toggle]
+    return [resume_button, modes_button, left_handed_toggle, size_slider, opacity_slider, reduced_effects_toggle, screen_shake_toggle]
 
 ## Sets the height of every interactive row to one touch target (48 dp converted to UI
 ## units by TouchControls.min_touch_size()), within [MIN_ROW, MAX_ROW].
@@ -73,6 +77,10 @@ func close() -> void:
     hide()
     get_tree().paused = false
     closed.emit()
+
+func _on_modes_pressed() -> void:
+    close()
+    modes_requested.emit()
 
 func toggle() -> void:
     if visible:
