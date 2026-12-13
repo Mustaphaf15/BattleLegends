@@ -3,6 +3,7 @@ extends Node3D
 const FighterInput = preload("res://scripts/input/fighter_input.gd")
 const KeyboardInputSource = preload("res://scripts/input/keyboard_input_source.gd")
 const GameSettingsScript = preload("res://scripts/settings/game_settings.gd")
+const CombatVfxScript = preload("res://scripts/vfx/combat_vfx.gd")
 const SkyIslandScript = preload("res://scripts/arena/sky_island.gd")
 
 ## Loads/saves the player's settings (GameSettings: user://settings.cfg and, for the touch
@@ -112,12 +113,14 @@ func _apply_settings() -> void:
             var amount := SkyIslandScript.reduced_particle_amount(full) if reduced else full
             if particles.amount != amount:
                 particles.amount = amount
-    # POINT DE BRANCHEMENT #12 (VFX + shake caméra, worktree s3-anim) — à relier par
-    # l'orchestrateur à la fusion, sans autre changement ici :
-    #     <composant VFX/shake>.set_reduced_effects(settings.reduced_effects)
-    #     et couper le shake quand settings.screen_shake == false.
-    # Un composant créé ailleurs peut aussi lire `settings` et se connecter à
-    # `settings.settings_changed` (émis à chaque changement dans le menu pause).
+    # #12 : VFX de combat. « Effets réduits » est global (CombatVfx statique) : moins de
+    # particules, budget de 2 émetteurs, pas de shake. `screen_shake` coupe le shake caméra
+    # de chaque combattant (CombatVfx.effects_shake).
+    CombatVfxScript.set_reduced_effects(reduced)
+    for fighter in [player, bot]:
+        var fx: Node = fighter.get_node_or_null("CombatVfx") if is_instance_valid(fighter) else null
+        if fx != null:
+            fx.effects_shake = settings.screen_shake
 
 func _on_defeated(fighter) -> void:
     if match_finished:
