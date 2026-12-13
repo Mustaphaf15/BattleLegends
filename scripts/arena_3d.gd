@@ -62,8 +62,19 @@ func _ready() -> void:
     _apply_settings()
 
 func _process(_delta: float) -> void:
-    $Interface/PlayerHealth.value = player.health
-    $Interface/BotHealth.value = bot.health
+    _show_health($Interface/PlayerHealth, player)
+    _show_health($Interface/BotHealth, bot)
+
+## Bar fill + « NOM  78 % » : the player follows the points lost (phone feedback).
+func _show_health(bar: ProgressBar, fighter) -> void:
+    if bar.value == fighter.health and bar.has_meta(&"shown"):
+        return
+    bar.value = fighter.health
+    bar.set_meta(&"shown", true)
+    var label := bar.get_node_or_null("Name") as Label
+    if label != null:
+        var percent := roundi(100.0 * fighter.health / maxf(1.0, bar.max_value))
+        label.text = "%s  %d %%" % [String(fighter.stats.display_name).to_upper(), percent]
 
 ## Health bar = fighter name + fighter colour (S3 #11 polish). The fill colour is the
 ## kingdom accent; the bar keeps its rect (tools/test_touch_layout.gd checks it).

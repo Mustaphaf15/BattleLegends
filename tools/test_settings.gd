@@ -46,7 +46,7 @@ func run_tests() -> void:
     arena.get_node("Bot").ai_enabled = false
     root.add_child(arena)
     await _frames(30)
-    _test_health_bars()
+    await _test_health_bars()
     await _test_reduced_effects_live()
     await _test_pause_menu_toggles()
     await _test_scale_range()
@@ -94,7 +94,15 @@ func _test_health_bars() -> void:
     var interface := arena.get_node("Interface")
     var player_name := interface.get_node("PlayerHealth/Name") as Label
     var bot_name := interface.get_node("BotHealth/Name") as Label
-    check(player_name.text == "FROST" and bot_name.text == "CINDER WARDEN", "Health bars must show the fighters' names (%s / %s)" % [player_name.text, bot_name.text])
+    await process_frame
+    check(player_name.text == "FROST  100 %" and bot_name.text == "CINDER WARDEN  100 %", "Health bars must show name and percentage (%s / %s)" % [player_name.text, bot_name.text])
+    var frost = arena.get_node("Frost")
+    var saved: int = frost.health
+    frost.health = 78
+    await process_frame
+    check(player_name.text == "FROST  78 %", "The percentage must follow the health (%s)" % player_name.text)
+    frost.health = saved
+    await process_frame
     var fill := (interface.get_node("PlayerHealth") as ProgressBar).get_theme_stylebox(&"fill") as StyleBoxFlat
     check(fill != null and fill.bg_color == Color("#a2f2ff"), "Frost's bar must use Frost's colour")
     var bot_fill := (interface.get_node("BotHealth") as ProgressBar).get_theme_stylebox(&"fill") as StyleBoxFlat
