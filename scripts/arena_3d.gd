@@ -28,12 +28,16 @@ var _forest_particles := {}    # CPUParticles3D -> full amount (reduced effects)
 var _touch_config_dirty := false
 @onready var touch_controls = $Interface/TouchControls
 @onready var pause_menu = $Interface/PauseMenu
+## Sauvetage de Luna (#13), mécanique d'arène ; absent = pas de sauvetage.
+@onready var luna_rescue: Node = get_node_or_null("LunaRescue")
 
 func _ready() -> void:
     player.opponent = bot
     bot.opponent = player
     player.defeated.connect(_on_defeated)
     bot.defeated.connect(_on_defeated)
+    if luna_rescue != null:
+        luna_rescue.setup([player, bot])
     var keyboard := KeyboardInputSource.new()
     keyboard.name = "KeyboardInput"
     keyboard.target = player.input
@@ -126,6 +130,8 @@ func _on_defeated(fighter) -> void:
     if match_finished:
         return
     match_finished = true
+    if luna_rescue != null:
+        luna_rescue.cancel_all()
     player.match_active = false
     bot.match_active = false
     player.attack_pending = false
@@ -136,6 +142,8 @@ func _on_defeated(fighter) -> void:
 func restart_match() -> void:
     match_finished = false
     touch_controls.reset_touches()
+    if luna_rescue != null:
+        luna_rescue.reset_match()
     player.reset_fighter()
     bot.reset_fighter()
     $Interface/MatchMessage.text = "FROST VS CINDER WARDEN"
