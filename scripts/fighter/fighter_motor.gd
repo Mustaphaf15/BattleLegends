@@ -22,6 +22,12 @@ var drop_ticks := 0
 var launch_lock_ticks := 0
 var launch_velocity_x := 0.0
 
+## Hauteur du filet de sécurité (y monde).
+const FALL_LIMIT_Y := -8.0
+## Modes (#14) : règle de chute, appelée avec le combattant quand il passe sous
+## FALL_LIMIT_Y. Elle doit le replacer (ou le mettre hors jeu). Vide = réapparition gratuite.
+var fall_handler: Callable
+
 var body: CharacterBody3D:
     get: return get_parent() as CharacterBody3D
 
@@ -73,11 +79,16 @@ func tick(intent: FighterInput.Frame, delta: float) -> void:
     fighter.global_position.z = 0.0
     if fighter.is_on_floor():
         air_jumps_left = stats.max_air_jumps
-    # Temporary safety reset until the Smash match rules are introduced.
-    if fighter.global_position.y < -8.0:
-        fighter.global_position = fighter.spawn_position
-        fighter.velocity = Vector3.ZERO
-        reset()
+    # Filet de sécurité sous y = −8. Modes (#14) : si l'arène a posé `fall_handler`
+    # (MatchController), la règle du mode décide (pénalité en Survival, vie perdue en
+    # Smash) ; sinon réapparition gratuite au point de départ (comportement d'avant #14).
+    if fighter.global_position.y < FALL_LIMIT_Y:
+        if fall_handler.is_valid():
+            fall_handler.call(fighter)
+        else:
+            fighter.global_position = fighter.spawn_position
+            fighter.velocity = Vector3.ZERO
+            reset()
 
 ## Ground jump (floor or coyote) has priority; otherwise a fresh press in the air
 ## spends an air jump. A buffered press waits for the landing.

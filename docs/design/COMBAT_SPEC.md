@@ -134,7 +134,7 @@ Toutes les valeurs sont des **PROPOSITIONS** paramétrables.
 | Tolérance de bord (appui) | ≈ 0,27 m traversable / 0,35 m plein (involontaire) | **0,25 m** sur tous les supports, sans enfoncement | | §3.5 |
 | Durée descente volontaire | — | 12 f ou jusqu'à `pieds < dessus − 0,30 m` | | §3.4 |
 | Rebond champignon | 14,5 m/s, délai 0,8 s | inchangé ; restaure le saut aérien | | récupération |
-| Hors-zone | `y < −8` → respawn | selon mode (§10) | | |
+| Hors-zone | `y < −8` → respawn | selon mode (§10, implémenté #14 : `docs/design/MODES.md` §4) | | |
 
 Hauteurs résultantes (Frost, valeurs proposées) : saut simple 2,33 m ; double saut au sommet 2,33 + 1,74 = **4,07 m** ; saut court ≈ 0,58 m (relâché au 1er tick, k = 0,5) ; **cible validée 2026-12-12 : ≈ 0,6 m ± 0,1**, le multiplicateur k est réglé par #5 pour l'atteindre sur la chaîne d'entrée réelle.
 
@@ -300,6 +300,8 @@ Contraintes : aucun spécial ne doit permettre une boucle infinie (spécial → 
 ---
 
 ## 10. Modes (#14)
+
+> **Implémentation #14** : `docs/design/MODES.md` (ressource `MatchRules`, préréglages `data/modes/*.tres`, formule de knockback généralisée, règles de chute, écran de sélection). Minuterie et manches au meilleur des 3 non implémentées.
 
 ### 10.1 Survival (PV)
 

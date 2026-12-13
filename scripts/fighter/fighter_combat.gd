@@ -38,6 +38,17 @@ signal hit_resolved(fighter, hit)
 
 var health := 100
 var defeated_state := false
+## Modes (#14) : règles du match (MatchRules), posées par l'arène (MatchController).
+## null = comportement d'avant #14 (PV, recul fixe). En Smash (`match_rules.is_smash()`),
+## les dégâts font monter `damage_percent` au lieu de baisser `health`, et un coup qui
+## touche éjecte selon le pourcentage (voir _smash_launch, docs/design/MODES.md).
+var match_rules: Resource
+## Smash : pourcentage de dégâts (0 à match_rules.max_percent).
+var damage_percent := 0
+## Intangibilité (#48, contrat §3) : tant que > 0, le combattant reste jouable mais tout
+## coup reçu est IGNORED. Décomptée en ticks propres (pas pendant le hitstop) ; s'arrête
+## dès qu'il lance une attaque ou un spécial. Voir set_intangible_ticks().
+var intangible_ticks := 0
 ## Hitstop (S2 contract): while > 0 the façade freezes this fighter for that many ticks.
 var hitstop_ticks := 0
 
@@ -143,6 +154,8 @@ func tick_timers(delta: float) -> void:
         _stun_fresh = false
     elif stun_ticks > 0:
         stun_ticks -= 1
+    if intangible_ticks > 0:
+        intangible_ticks -= 1
     specials.tick(delta)
     if _buffer_age >= 0:
         _buffer_age += 1
@@ -174,6 +187,9 @@ func apply(intent: FighterInput.Frame) -> void:
         _try_buffered()
     if intent.is_pressed(FighterInput.SPECIAL) and not is_attacking():
         specials.try_start(intent)
+    # Agir met fin à l'intangibilité (spec §4 : « 90 f ou action ») : pas d'attaque gratuite.
+    if intangible_ticks > 0 and (is_attacking() or specials.is_busy()):
+        intangible_ticks = 0
 
 ## API héritée (bot, tests, façade) : X neutre, immédiat si possible, sinon mis en tampon.
 func request_attack() -> void:
@@ -259,7 +275,7 @@ func deliver_hit(target: Node, hit: HitInfo) -> int:
 func receive_hit_info(hit: HitInfo) -> int:
     var fighter := body
     var result: int = CombatTypes.Result.IGNORED
-    if fighter.match_active and not defeated_state:
+    if fighter.match_active and not defeated_state and intangible_ticks <= 0:
         # Hitstun decay (hors API héritée sans attaquant) : −2 f par coup consécutif,
         # appliqué AVANT la garde, qui garde le dernier mot (Parry-Stunned de #9).
         if hit.attacker != null:
@@ -275,9 +291,66 @@ func receive_hit_info(hit: HitInfo) -> int:
             var chip := int(round(hit.damage * hit.chip_ratio))
             if chip > 0:
                 _take_damage(hit, chip, false)
+    var launch := Vector2.ZERO
+    var lock := 0
+    if result == CombatTypes.Result.HIT and _is_smash() and not defeated_state:
+        launch = _smash_launch(hit)
+        if launch != Vector2.ZERO:
+            lock = match_rules.launch_lock_ticks(launch.length())
+            hit.knockback = launch
     hit.result = result
     hit_resolved.emit(fighter, hit)
+    # Smash : la façade a appliqué hit.knockback (recul + launch sans verrou) ; l'éjection
+    # tient sa vitesse horizontale `lock` ticks (Motor.launch, contrat §5).
+    if lock > 0:
+        fighter.motor.launch(launch, lock)
     return result
+
+## Contrat (#48) : rend le combattant intouchable `ticks` ticks (deliver_hit -> IGNORED),
+## sans lui retirer la main. Ne raccourcit jamais une intangibilité plus longue. Utilisé
+## au lâcher de Luna et à la réapparition (modes). S'arrête quand il attaque.
+func set_intangible_ticks(ticks: int) -> void:
+    intangible_ticks = maxi(intangible_ticks, maxi(ticks, 0))
+
+func is_intangible() -> bool:
+    return intangible_ticks > 0
+
+## Règle de mode (#14) : dégâts hors coup (pénalité de chute en Survival). Ni garde, ni
+## hitstun, ni recul ; KO si les PV tombent à 0.
+func apply_environment_damage(amount: int) -> void:
+    if defeated_state or amount <= 0:
+        return
+    health = maxi(health - amount, 0)
+    health_changed.emit(body, health)
+    if health == 0:
+        knock_out()
+
+## Règle de mode (#14) : KO immédiat (dernière vie perdue en Smash, PV à 0).
+func knock_out() -> void:
+    if defeated_state:
+        return
+    defeated_state = true
+    intangible_ticks = 0
+    _cancel_attack()
+    request_pose("KO", 10.0)
+    defeated.emit(body)
+
+func _is_smash() -> bool:
+    return match_rules != null and match_rules.is_smash()
+
+## Smash : vitesse d'éjection (MatchRules.launch_speed) orientée par le coup ; un coup
+## horizontal part à `launch_angle_deg`. Vector2.ZERO sous `launch_min_speed`.
+func _smash_launch(hit: HitInfo) -> Vector2:
+    var rules: Resource = match_rules
+    var base := hit.knockback.length()
+    var speed: float = rules.launch_speed(base, float(hit.damage), float(damage_percent), rules.weight_of(body.stats.id))
+    if speed < rules.launch_min_speed:
+        return Vector2.ZERO
+    var angle := deg_to_rad(rules.launch_angle_deg)
+    if hit.knockback.y > 0.0:
+        angle = atan2(hit.knockback.y, absf(hit.knockback.x))
+    var side := signf(hit.direction) if hit.direction != 0.0 else 1.0
+    return Vector2(cos(angle) * speed * side, sin(angle) * speed)
 
 ## S2 contract: stun this fighter for `ticks` (Parry-Stunned, Guard-Broken…) with a pose.
 ## Interrupts the current attack. Never shortens a longer running stun.
@@ -315,6 +388,8 @@ func resolve_attack() -> void:
 func reset() -> void:
     health = body.stats.max_health
     defeated_state = false
+    damage_percent = 0
+    intangible_ticks = 0
     stun_ticks = 0
     _stun_fresh = false
     action_state = ""
@@ -490,7 +565,11 @@ static func _pose_ticks(seconds: float) -> int:
 
 func _take_damage(hit: HitInfo, damage: int, stagger: bool) -> void:
     var fighter := body
-    health = maxi(health - maxi(damage, 0), 0)
+    if _is_smash():
+        # Smash : le pourcentage monte, les PV ne bougent pas (KO = éjection, arène).
+        damage_percent = mini(damage_percent + maxi(damage, 0), match_rules.max_percent)
+    else:
+        health = maxi(health - maxi(damage, 0), 0)
     if stagger:
         _cancel_attack()
         guard.on_damaged(hit)

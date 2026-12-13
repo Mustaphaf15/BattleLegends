@@ -1,7 +1,7 @@
 # Mode entraînement — mannequin (issue #15)
 
 > Ressource : `TrainingConfig` (`scripts/ai/training_config.gd`). Règles : `TrainingRules` (`scripts/ai/training_rules.gd`). Valeurs **PROPOSITION**.
-> Le **menu de sélection de mode viendra avec #14**. En attendant, le mode s'active par une propriété ; aucune nouvelle interface n'est ajoutée.
+> **#14** : l'écran de sélection propose « Entraînement » (`data/modes/training.tres`, mannequin `training_idle.tres`, chute gratuite, sans Luna). Sortie par menu pause > MODES. Voir `MODES.md`.
 
 ## 1. Comportements du mannequin
 

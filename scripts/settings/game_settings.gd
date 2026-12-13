@@ -19,6 +19,7 @@ signal settings_changed
 
 const SAVE_PATH := "user://settings.cfg"
 const SECTION := "display"
+const MATCH_SECTION := "match"
 
 ## Mode « effets réduits » pour les téléphones modestes : pas de liseré ni de lumière de
 ## contour sur les combattants, moins de particules et de couches transparentes dans le décor,
@@ -27,6 +28,10 @@ const SECTION := "display"
 ## Secousses de l'écran (shake caméra, #12) et vibrations éventuelles. Vrai par défaut ;
 ## à couper pour le confort (sensibilité au mouvement).
 @export var screen_shake := true
+## Dernier mode choisi à l'écran de sélection (#14) : id d'un `data/modes/*.tres`.
+@export var mode_id: StringName = &"survival"
+## Dernier niveau d'IA choisi (#14) : easy, normal ou hard (`data/ai/*.tres`). Normal par défaut.
+@export var ai_level: StringName = &"normal"
 ## Réglages des commandes tactiles (côté, taille, opacité, zone morte).
 var touch: TouchControlsConfig
 
@@ -42,6 +47,8 @@ func save_to_disk(path := SAVE_PATH, touch_path := TouchControlsConfig.SAVE_PATH
     var file := ConfigFile.new()
     file.set_value(SECTION, "reduced_effects", reduced_effects)
     file.set_value(SECTION, "screen_shake", screen_shake)
+    file.set_value(MATCH_SECTION, "mode", String(mode_id))
+    file.set_value(MATCH_SECTION, "ai_level", String(ai_level))
     var result := file.save(path)
     var touch_result := touch.save_to_disk(touch_path)
     return result if result != OK else touch_result
@@ -53,4 +60,6 @@ func load_from_disk(path := SAVE_PATH, touch_path := TouchControlsConfig.SAVE_PA
     if file.load(path) == OK:
         reduced_effects = bool(file.get_value(SECTION, "reduced_effects", reduced_effects))
         screen_shake = bool(file.get_value(SECTION, "screen_shake", screen_shake))
+        mode_id = StringName(str(file.get_value(MATCH_SECTION, "mode", mode_id)))
+        ai_level = StringName(str(file.get_value(MATCH_SECTION, "ai_level", ai_level)))
     settings_changed.emit()

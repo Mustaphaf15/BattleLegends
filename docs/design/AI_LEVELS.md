@@ -96,6 +96,6 @@ Limites : un seul joueur scripté, 20 combats par niveau (l'écart-type reste la
 
 ## 5. Décisions ouvertes (propriétaire et orchestrateur)
 
-1. **Niveau par défaut du Bot** dans l'arène (aujourd'hui : classique). PROPOSITION : **Normal**, qui est plus juste pour un joueur qui attaque. À décider avec #14 (menu de modes).
+1. **Niveau par défaut du Bot** : **Normal** (scène et écran de sélection #14, PROPOSITION). Le joueur choisit Facile, Normal ou Difficile avant le match ; le choix est enregistré (`MODES.md` §6).
 2. Faut-il garder l'IA classique comme niveau « Expert », ou la retirer ?
 3. Valeurs des niveaux, en particulier le temps de réaction de Difficile (150 ms) et l'absence de chaînes complètes en Facile et Normal.

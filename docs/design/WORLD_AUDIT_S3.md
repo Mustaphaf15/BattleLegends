@@ -190,20 +190,21 @@ le halo de Luna est à l'écran.
 - **Intouchable = sans commande.** Sans toucher aux scripts des combattants, la seule
   invulnérabilité disponible est `match_active = false`, qui retire aussi le contrôle. Le
   combattant redevient touchable et jouable **au même tick**, à l'atterrissage. Un adversaire
-  peut l'attendre au point de lâcher (connu et fixe). Évolution proposée à l'orchestrateur :
-  une API `combat.set_intangible_ticks(n)` (intouchable mais jouable quelques ticks après
-  l'atterrissage).
+  peut l'attendre au point de lâcher (connu et fixe). **Traité par #48 (S4)** :
+  `combat.set_intangible_ticks(n)` ; au retour, le combattant est jouable mais intouchable
+  `release_intangible_ticks` = 30 ticks (fin anticipée s'il attaque). Voir `docs/design/MODES.md`.
 - Un projectile tiré juste avant la chute disparaît pendant le portage
   (`projectile.gd` expire si `shooter.match_active` est faux).
-- La réapparition sous y = −8 reste illimitée et gratuite (règle « Smash » à venir).
+- ~~La réapparition sous y = −8 reste illimitée et gratuite.~~ **#14 (S4)** : la chute suit la
+  règle du mode (Survival : −15 PV ; Smash : une vie ; Entraînement : gratuite). Voir `MODES.md`.
 - Le seuil (−2,2) et le chemin dépendent de la géométrie actuelle ; un autre royaume devra
   vérifier `tools/test_world_visibility.gd`.
 - Rendu vu seulement sur redroid (SwiftShader, Google TV 1920 × 1080), pas sur téléphone.
 
 ## 6. Décisions ouvertes (propriétaire)
 
-1. Nombre de sauvetages par défaut (1) et activation hors compétition ; un futur réglage de
-   mode de jeu pourra écrire `rescues_per_fighter`.
-2. Invulnérabilité jouable après l'atterrissage (évolution du contrat, voir §5).
-3. Règle de chute après le dernier sauvetage (aujourd'hui : réapparition gratuite).
+1. Nombre de sauvetages par défaut (1) et activation hors compétition ; le mode
+   (`MatchRules.rescues_per_fighter`, #14) l'écrit désormais : Survival 1, autres modes 0.
+2. ~~Invulnérabilité jouable après l'atterrissage~~ : implémentée par #48 (30 ticks, PROPOSITION).
+3. Règle de chute après le dernier sauvetage : PROPOSITION #14, Survival −15 PV (`MODES.md`).
 4. Apparence de Luna au-delà de ce prototype procédural.
