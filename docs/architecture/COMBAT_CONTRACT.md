@@ -116,3 +116,25 @@ Règles :
 - `apply_stun(ticks, pose)` étourdit en ticks, annule le windup et ne raccourcit jamais un étourdissement plus long.
 - Un projectile ne gèle pas son tireur ; le hitstop est plafonné.
 - Un HIT met fin au verrou de `launch()` ; un dash arrière ne retourne pas le combattant.
+
+## 8. Extension monde S3 : sauvetage de Luna (#13)
+
+Mécanique d'arène, **hors** des composants du combattant : `scripts/world/luna_rescue.gd`
+(nœud `LunaRescue` de `scenes/arena_3d.tscn`, après les combattants dans l'arbre). Aucune
+signature de ce contrat ne change. Détail et valeurs : `docs/design/WORLD_AUDIT_S3.md` §3.
+
+- **Signaux** (sur `LunaRescue`, pas sur le combattant) : `rescue_started(fighter)` quand un
+  combattant passe sous le seuil de chute et est saisi ; `rescue_finished(fighter)` quand il a
+  retrouvé le sol et redevient actif.
+- **API publique utilisée**, sans modification : `fighter.match_active` (faux pendant le
+  portage et la descente : tout coup reçu est IGNORED, §3, et le combattant n'a pas de
+  commande), `fighter.defeated_state`, `combat.apply_stun(1, "Fall")` (annule une attaque en
+  cours au déclenchement, sans dégâts), `motor.launch(Vector2.ZERO, 0)` au lâcher.
+- **Remontée** par repositionnement (`global_position`, vitesse nulle) le long d'un chemin fixe ;
+  le Motor du combattant tourne avant `LunaRescue` à chaque tick, la position portée l'emporte.
+- **Arène** (`scripts/arena_3d.gd`) : `setup([player, bot])` au démarrage, `cancel_all()` au KO,
+  `reset_match()` dans `restart_match()` avant `reset_fighter()`.
+- Le filet de sécurité du Motor (réapparition sous y = −8) est inchangé : il s'applique quand
+  aucun sauvetage ne reste.
+- Évolution **proposée** (non implémentée) : `combat.set_intangible_ticks(n)`, pour un
+  combattant intouchable mais jouable juste après l'atterrissage.
