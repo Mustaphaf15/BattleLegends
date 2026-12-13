@@ -51,6 +51,18 @@ var _unlit_vc: StandardMaterial3D
 var _lit_vc: StandardMaterial3D
 var _view_height := 14.5
 var _moss := Color.TRANSPARENT
+## « Effets réduits » (réglage joueur, GameSettings.reduced_effects) : see apply_reduced_effects().
+var reduced_effects := false
+var _outline_material: ShaderMaterial
+var _rim: DirectionalLight3D
+## Décor nodes hidden in reduced mode (transparent full-height layers: fill rate).
+var _optional_layers: Array[Node3D] = []
+var _motes: CPUParticles3D
+var _motes_amount := 0
+var _built := false
+
+## Number of particles kept per décor system in reduced mode (fraction of the full amount).
+const REDUCED_PARTICLE_RATIO := 0.35
 
 func _ready() -> void:
     if arena_theme == null:
@@ -67,6 +79,7 @@ func _ready() -> void:
     _build_view_layers()
     if rim_light:
         _build_rim_light()
+    _register_optional_layers()
     # Fighter visuals are created in the fighters' own _ready, after this node's.
     _apply_fighter_outline.call_deferred()
 
@@ -118,12 +131,15 @@ func _build_rim_light() -> void:
     rim.light_cull_mask = 1 << (FIGHTER_LAYER - 1)
     # From behind, above and slightly left: lights top edges and the far sides.
     rim.basis = Basis.looking_at(Vector3(0.45, -0.6, 0.66).normalized(), Vector3.UP)
+    rim.visible = not reduced_effects
     add_child(rim)
+    _rim = rim
 
 func _apply_fighter_outline() -> void:
-    if not fighter_outline:
+    if not fighter_outline or reduced_effects:
         return
-    var overlay := _shader_material(OUTLINE_SHADER, {"color": arena_theme.outline_color, "width": arena_theme.outline_width})
+    if _outline_material == null:
+        _outline_material = _shader_material(OUTLINE_SHADER, {"color": arena_theme.outline_color, "width": arena_theme.outline_width})
     for path in fighter_paths:
         var fighter := get_node_or_null(path)
         if fighter == null:
@@ -132,7 +148,56 @@ func _apply_fighter_outline() -> void:
             # The placeholder capsule ("Body") is hidden once the procedural visual exists.
             if part.name == "Body" or not part.visible:
                 continue
-            (part as MeshInstance3D).material_overlay = overlay
+            # Never overwrite an overlay set by someone else (VFX of #12, etc.).
+            if (part as MeshInstance3D).material_overlay == null:
+                (part as MeshInstance3D).material_overlay = _outline_material
+
+## Removes our outline only (another overlay on the same part is left untouched).
+func _remove_fighter_outline() -> void:
+    if _outline_material == null:
+        return
+    for path in fighter_paths:
+        var fighter := get_node_or_null(path)
+        if fighter == null:
+            continue
+        for part in fighter.find_children("*", "MeshInstance3D", true, false):
+            if (part as MeshInstance3D).material_overlay == _outline_material:
+                (part as MeshInstance3D).material_overlay = null
+
+## « Effets réduits » (S3, #11), applied live, for modest phones. When `reduced` is true:
+## - no dark outline on the fighters (one draw call less per fighter part);
+## - no rim light (one light less on the fighters' pass);
+## - the transparent layers that cover large screen areas are hidden (light rays, the two
+##   side light falls, the clouds of the void): less fill rate. The sky, the horizon mist,
+##   the readability veil and the main light fall stay, so the arena keeps its identity;
+## - the Ether motes keep about a third of their particles.
+## `fighter_outline` / `rim_light` = false still win: reduced mode never adds an effect.
+func apply_reduced_effects(reduced: bool) -> void:
+    reduced_effects = reduced
+    if not _built:
+        return  # _ready() applies `reduced_effects` once the décor exists.
+    if _rim != null:
+        _rim.visible = rim_light and not reduced
+    for node in _optional_layers:
+        node.visible = not reduced
+    if _motes != null:
+        _motes.amount = reduced_particle_amount(_motes_amount) if reduced else _motes_amount
+    if reduced:
+        _remove_fighter_outline()
+    else:
+        _apply_fighter_outline()
+
+## Number of décor particles kept from `full` in reduced mode (shared with other décor systems).
+static func reduced_particle_amount(full: int) -> int:
+    return maxi(1, roundi(full * REDUCED_PARTICLE_RATIO))
+
+func _register_optional_layers() -> void:
+    _motes = get_node_or_null("VoidMotes") as CPUParticles3D
+    if _motes != null:
+        _motes_amount = _motes.amount
+    _built = true
+    if reduced_effects:
+        apply_reduced_effects(true)
 
 # --- Gameplay platforms: look only -----------------------------------------------------
 
@@ -213,7 +278,8 @@ func _build_underside() -> void:
     _multimesh("GlowMoss", _box(), moss, moss_colours, _unlit_vc)
     # Falls of light pouring from the underside into the void (behind the rock).
     var fall := _shader_material(SHAFT_SHADER, {"color": arena_theme.light_fall_color, "fade_top": 0.05, "fade_bottom": 0.35, "stripes": 7.0, "flow_speed": 0.45})
-    for spec in [[Vector3(1.4, -9.0, -1.4), 1.1], [Vector3(-6.2, -8.0, -1.2), 0.6], [Vector3(5.6, -7.5, -1.2), 0.45]]:
+    var falls := [[Vector3(1.4, -9.0, -1.4), 1.1], [Vector3(-6.2, -8.0, -1.2), 0.6], [Vector3(5.6, -7.5, -1.2), 0.45]]
+    for spec in falls:
         var quad := QuadMesh.new()
         quad.size = Vector2(spec[1], 14.0)
         var shaft := MeshInstance3D.new()
@@ -223,6 +289,9 @@ func _build_underside() -> void:
         shaft.position = spec[0]
         _decor(shaft)
         add_child(shaft)
+        # Reduced effects keep only the first (widest, centre) fall: the arena's identity.
+        if spec != falls[0]:
+            _optional_layers.append(shaft)
     # Ether motes rising from the void.
     var motes := CPUParticles3D.new()
     motes.name = "VoidMotes"
@@ -395,7 +464,7 @@ func _build_view_layers() -> void:
     _view_mesh("MidSilhouettes", mid.commit(), 55.0)
     # Layer 3b: clouds deep in the void, below the island.
     var void_mist := _shader_material(MIST_SHADER, {"color": arena_theme.void_mist_color, "mode": 0, "peak_y": 0.6, "waves": 1.7, "speed": -0.01})
-    _view_quad("VoidMist", Vector2(70.0, _view_height * 0.45), _v(0.0, 0.98), 48.0, void_mist)
+    _optional_layers.append(_view_quad("VoidMist", Vector2(70.0, _view_height * 0.45), _v(0.0, 0.98), 48.0, void_mist))
     # Readability veil: pale, desaturated haze right behind the fighting zone.
     var veil := _shader_material(MIST_SHADER, {"color": arena_theme.veil_color, "mode": 1})
     _view_quad("ReadabilityVeil", Vector2(30.0, _view_height * 0.75), _v(0.0, 0.4), 40.0, veil)
@@ -404,6 +473,7 @@ func _build_view_layers() -> void:
     for spec in [[6.5, 2.6, 0.38], [10.0, 1.6, 0.42], [2.5, 1.2, 0.36], [13.5, 3.2, 0.45]]:
         var ray := _view_quad("LightRay", Vector2(spec[1], _view_height * 1.5), _v(spec[0], 0.45), 34.0 + spec[0] * 0.1, rays)
         ray.rotation.z = spec[2]
+        _optional_layers.append(ray)
     # Dark hanging canopy along the top edge (behind the island and the fighters): deeper
     # in the corners, under the title and the health bars, shallow in the centre.
     var canopy := _ShapeBatch.new(self)
