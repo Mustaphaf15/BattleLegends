@@ -12,7 +12,9 @@ extends SceneTree
 ## ni les performances sur téléphone. Le mode headless n'a pas de rendu réel.
 ##
 ## Usage : timeout 120 $GODOT_BIN --headless --fixed-fps 60 --path . -s tools/measure_arena_render.gd
-## Option : `-- --no-outline` mesure sans le liseré des combattants (SkyIsland.fighter_outline).
+## Options : `-- --no-outline` mesure sans le liseré des combattants (SkyIsland.fighter_outline) ;
+## `-- --reduced-effects` mesure en mode « effets réduits » (GameSettings.reduced_effects, S3).
+## `estimate(arena)` est statique : tools/test_settings.gd la réutilise.
 
 func _initialize() -> void:
     call_deferred("run")
@@ -22,9 +24,24 @@ func run() -> void:
     arena.persist_touch_config = false
     if "--no-outline" in OS.get_cmdline_user_args() and arena.has_node("SkyIsland"):
         arena.get_node("SkyIsland").fighter_outline = false
+    if "--reduced-effects" in OS.get_cmdline_user_args():
+        arena.settings.reduced_effects = true
     root.add_child(arena)
     for frame in 60:
         await process_frame
+    var cost := estimate(arena)
+    print("Arena render cost (headless estimate)%s" % (" — reduced effects" if arena.settings.reduced_effects else ""))
+    print("  nodes: %d" % cost.nodes)
+    print("  visible MeshInstance3D: %d, MultiMeshInstance3D: %d (%d instances), particles: %d (%d)" % [cost.meshes, cost.multimeshes, cost.instances, cost.particles, cost.particle_amount])
+    print("  triangles: %d" % cost.triangles)
+    print("  distinct materials: %d" % cost.materials)
+    print("  estimated draw calls (without shadow pass): %d, of which transparent: %d" % [cost.draws, cost.transparent_draws])
+    print("  lights: %d (visible: %d)" % [cost.lights, cost.visible_lights])
+    arena.free()
+    quit(0)
+
+## Headless estimate of the render cost of a running arena (see the header).
+static func estimate(arena: Node) -> Dictionary:
     var nodes := arena.find_children("*", "", true, false).size() + 1
     var meshes := 0
     var multimeshes := 0
@@ -33,6 +50,7 @@ func run() -> void:
     var draws := 0
     var transparent_draws := 0
     var particles := 0
+    var particle_amount := 0
     var materials := {}
     for node in arena.find_children("*", "GeometryInstance3D", true, false):
         var geometry := node as GeometryInstance3D
@@ -53,6 +71,7 @@ func run() -> void:
             mesh = (geometry as CPUParticles3D).mesh
             count = (geometry as CPUParticles3D).amount
             particles += 1
+            particle_amount += count
         if mesh == null:
             continue
         for surface in mesh.get_surface_count():
@@ -80,18 +99,19 @@ func run() -> void:
                 materials[geometry.material_overlay.get_instance_id()] = true
                 passes += 1
             draws += passes
-    var lights := arena.find_children("*", "Light3D", true, false).size()
-    print("Arena render cost (headless estimate)")
-    print("  nodes: %d" % nodes)
-    print("  visible MeshInstance3D: %d, MultiMeshInstance3D: %d (%d instances), particles: %d" % [meshes, multimeshes, instances, particles])
-    print("  triangles: %d" % triangles)
-    print("  distinct materials: %d" % materials.size())
-    print("  estimated draw calls (without shadow pass): %d, of which transparent: %d" % [draws, transparent_draws])
-    print("  lights: %d" % lights)
-    arena.free()
-    quit(0)
+    var lights := arena.find_children("*", "Light3D", true, false)
+    var visible_lights := 0
+    for light in lights:
+        if (light as Light3D).is_visible_in_tree():
+            visible_lights += 1
+    return {
+        "nodes": nodes, "meshes": meshes, "multimeshes": multimeshes, "instances": instances,
+        "particles": particles, "particle_amount": particle_amount, "triangles": triangles,
+        "materials": materials.size(), "draws": draws, "transparent_draws": transparent_draws,
+        "lights": lights.size(), "visible_lights": visible_lights,
+    }
 
-func _is_transparent(material: Material) -> bool:
+static func _is_transparent(material: Material) -> bool:
     if material is BaseMaterial3D:
         return (material as BaseMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED
     if material is ShaderMaterial and (material as ShaderMaterial).shader != null:
