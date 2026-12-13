@@ -59,10 +59,14 @@ enum Phase { IDLE, CARRY, DESCENT }
 @export var appear_volume_db := -10.0
 
 ## Couleurs (PROPOSITION, palette « Aube d'Elyndor » : clarté lunaire froide, phalènes or pâle).
-const HALO_COLOR := Color(0.86, 0.92, 1.0, 0.55)
-const VEIL_COLOR := Color(0.95, 0.94, 1.0, 0.8)
-const TETHER_COLOR := Color(0.8, 0.9, 1.0, 0.35)
-const MOTH_COLOR := Color(1.0, 0.95, 0.78, 0.95)
+## Mélange alpha (pas additif) : sur le ciel clair d'Elyndor, l'additif saturait en blanc
+## (vu sur redroid). Un anneau lunaire bleu-lilas et des phalènes or restent lisibles.
+const HALO_COLOR := Color(0.78, 0.82, 1.0, 0.75)
+const GLOW_COLOR := Color(0.97, 0.97, 1.0, 0.6)
+const VEIL_COLOR := Color(0.9, 0.86, 1.0, 0.9)
+const CRESCENT_COLOR := Color(1.0, 0.98, 0.9, 1.0)
+const TETHER_COLOR := Color(0.85, 0.88, 1.0, 0.45)
+const MOTH_COLOR := Color(1.0, 0.82, 0.38, 1.0)
 const MOTH_COUNT := 6
 const DECOR_LAYER := 2
 const FADE_TICKS := 18
@@ -278,11 +282,11 @@ func _update_visual(fighter, state: RescueState) -> void:
         moth.position = Vector3(cos(angle) * radius, sin(angle) * radius * 0.7 - 0.2, 0.15)
         moth.scale = Vector3(1.0, 0.45 + 0.55 * absf(sin(clock * 0.45 + index * 1.3)), 1.0)
 
-static func _glow_material(color: Color, billboard := true) -> StandardMaterial3D:
+## Radial gradient texture: `stops` = [[offset, alpha], ...] from the centre outwards.
+static func _radial(stops: Array) -> GradientTexture2D:
     var gradient := Gradient.new()
-    gradient.set_color(0, Color(1, 1, 1, 1))
-    gradient.set_color(1, Color(1, 1, 1, 0))
-    gradient.add_point(0.35, Color(1, 1, 1, 0.55))
+    gradient.offsets = PackedFloat32Array(stops.map(func(stop): return stop[0]))
+    gradient.colors = PackedColorArray(stops.map(func(stop): return Color(1, 1, 1, stop[1])))
     var texture := GradientTexture2D.new()
     texture.gradient = gradient
     texture.fill = GradientTexture2D.FILL_RADIAL
@@ -290,10 +294,34 @@ static func _glow_material(color: Color, billboard := true) -> StandardMaterial3
     texture.fill_to = Vector2(0.5, 0.0)
     texture.width = 64
     texture.height = 64
+    return texture
+
+## Procedural mask (white, alpha from `inside(u, v)` in [-1, 1]²), with a 1-texel soft edge.
+static func _mask(size: int, inside: Callable) -> ImageTexture:
+    var image := Image.create(size, size, false, Image.FORMAT_RGBA8)
+    for y in size:
+        for x in size:
+            var u := (x + 0.5) / size * 2.0 - 1.0
+            var v := (y + 0.5) / size * 2.0 - 1.0
+            image.set_pixel(x, y, Color(1, 1, 1, clampf(float(inside.call(u, v)) * size * 0.5, 0.0, 1.0)))
+    return ImageTexture.create_from_image(image)
+
+## Crescent: disc minus an offset disc (signed distance, > 0 inside).
+static func _crescent_texture() -> ImageTexture:
+    return _mask(48, func(u: float, v: float) -> float:
+        return minf(0.9 - Vector2(u, v).length(), Vector2(u - 0.42, v + 0.12).length() - 0.72))
+
+## Moth: two pairs of rounded wings around a thin body.
+static func _moth_texture() -> ImageTexture:
+    return _mask(32, func(u: float, v: float) -> float:
+        var fore := 0.62 - Vector2((absf(u) - 0.45) / 0.55, (v + 0.2) / 0.5).length() * 0.62
+        var hind := 0.5 - Vector2((absf(u) - 0.32) / 0.4, (v - 0.4) / 0.38).length() * 0.5
+        return maxf(fore, hind))
+
+static func _glow_material(color: Color, texture: Texture2D, billboard := true) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
     material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
     material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-    material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
     material.cull_mode = BaseMaterial3D.CULL_DISABLED
     material.albedo_color = color
     material.albedo_texture = texture
@@ -313,15 +341,18 @@ static func _quad(title: String, size: Vector2, material: Material, at := Vector
     node.layers = 1 << (DECOR_LAYER - 1)
     return node
 
-## Halo + veil (a soft, faceless column of light) + thread of light + moths. No limbs,
-## no armour, no outline: it cannot be read as a fighter.
+## Lunar ring + soft glow + veil (a faceless column of light) + crescent + thread of light
+## + moths. No limbs, no armour, no outline: it cannot be read as a fighter.
 func _make_visual() -> Node3D:
     var root := Node3D.new()
     root.name = "LunaSilhouette"
-    root.add_child(_quad("Halo", Vector2(2.6, 2.6), _glow_material(HALO_COLOR)))
-    root.add_child(_quad("Veil", Vector2(0.9, 2.0), _glow_material(VEIL_COLOR), Vector3(0.0, -0.1, 0.05)))
-    root.add_child(_quad("Tether", Vector2(0.14, 2.4), _glow_material(TETHER_COLOR, false), Vector3(0.0, -1.6, 0.1)))
-    var moth_material := _glow_material(MOTH_COLOR)
+    var soft := _radial([[0.0, 1.0], [0.4, 0.5], [1.0, 0.0]])
+    root.add_child(_quad("Halo", Vector2(2.6, 2.6), _glow_material(HALO_COLOR, _radial([[0.0, 0.0], [0.6, 0.12], [0.8, 1.0], [0.88, 0.35], [1.0, 0.0]]))))
+    root.add_child(_quad("Glow", Vector2(1.7, 1.7), _glow_material(GLOW_COLOR, soft), Vector3(0.0, 0.0, 0.02)))
+    root.add_child(_quad("Veil", Vector2(0.75, 1.9), _glow_material(VEIL_COLOR, soft), Vector3(0.0, -0.15, 0.05)))
+    root.add_child(_quad("Crescent", Vector2(0.6, 0.6), _glow_material(CRESCENT_COLOR, _crescent_texture()), Vector3(0.0, 0.55, 0.08)))
+    root.add_child(_quad("Tether", Vector2(0.1, 2.4), _glow_material(TETHER_COLOR, soft, false), Vector3(0.0, -1.6, 0.1)))
+    var moth_material := _glow_material(MOTH_COLOR, _moth_texture())
     for index in MOTH_COUNT:
-        root.add_child(_quad("Moth%d" % index, Vector2(0.26, 0.18), moth_material))
+        root.add_child(_quad("Moth%d" % index, Vector2(0.3, 0.24), moth_material))
     return root

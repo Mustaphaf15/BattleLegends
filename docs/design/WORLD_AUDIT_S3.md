@@ -150,12 +150,25 @@ n'est affirmé sur elle ; aucun texte d'interface ne la nomme.
 
 ### 3.4 Silhouette (jamais un combattant)
 
-Halo lunaire (disque radial pâle `#dbebff`), voile vertical sans visage ni membres, fil de lumière
-vers le combattant porté, six phalènes or pâle qui tournent et battent des ailes. Tout est
-additif, non éclairé, translucide, sur la couche de rendu du décor (2), sans liseré, sans corps
-physique ni santé, et jamais enfant d'un combattant (le liseré de #11 ne s'y applique donc pas).
-Elle apparaît au-dessus du combattant, légèrement derrière le plan de jeu, puis s'efface en
-0,3 s après le lâcher. Budget : 9 quads, 4 matériaux, par sauvetage en cours.
+Anneau de halo lunaire bleu-lilas, lueur douce, voile vertical sans visage ni membres, petit
+croissant de lune, fil de lumière vers le combattant porté, six phalènes or qui tournent et
+battent des ailes. Textures générées en code (dégradés radiaux, masques du croissant et des
+phalènes), aucun fichier importé. Rendu non éclairé, en mélange alpha, sur la couche du décor
+(2), sans liseré, sans corps physique ni santé, jamais enfant d'un combattant (le liseré de #11
+ne s'y applique donc pas). Elle apparaît au-dessus du combattant, légèrement derrière le plan de
+jeu, puis s'efface en 0,3 s après le lâcher. Budget : 11 quads, 6 matériaux, par sauvetage en
+cours.
+
+Premier essai en mélange **additif** : sur le ciel clair d'Elyndor, il saturait en une tache
+blanche (vu sur redroid). Le mélange alpha garde l'anneau, le croissant et l'or des phalènes
+lisibles.
+
+Captures (redroid `emulator-5556`, Google TV 1920 × 1080, rendu logiciel, **pas un téléphone**) :
+- `evidence/world-arene-redroid.png` : arène avec cette branche ;
+- `evidence/world-luna-redroid.png` et `world-luna-redroid-zoom.png` : Luna pendant un portage.
+  Build **de capture uniquement**, non commité : Frost placé hors de l'île au départ et
+  `carry_ticks` porté à 1 500, parce que le redroid est trop lent (≈ 12 s par capture) pour
+  saisir un portage de 1,2 s en jeu réel.
 
 ### 3.5 Signaux ajoutés
 
