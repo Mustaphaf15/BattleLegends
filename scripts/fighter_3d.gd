@@ -1,11 +1,11 @@
 extends CharacterBody3D
 
 const FighterInput = preload("res://scripts/input/fighter_input.gd")
-const OneWayPlatform = preload("res://scripts/one_way_platform.gd")
 const FighterStatsScript = preload("res://scripts/fighter/fighter_stats.gd")
 const FighterMotorScript = preload("res://scripts/fighter/fighter_motor.gd")
 const FighterCombatScript = preload("res://scripts/fighter/fighter_combat.gd")
 const CombatVfxScript = preload("res://scripts/vfx/combat_vfx.gd")
+const FighterAIScript = preload("res://scripts/ai/fighter_ai.gd")
 
 signal attack_started(fighter)
 signal special_started(fighter)
@@ -13,7 +13,21 @@ signal defeated(fighter)
 
 ## Physical fighters share the X/Y combat plane and animation API.
 @export var player_controlled := true
+## IA (#15) : composant FighterAI, nœud enfant « AI » (scripts/ai/fighter_ai.gd), actif
+## si `player_controlled` est faux. Elle n'écrit que dans `input`, sous la source &"ai".
 @export var ai_enabled := true
+## Niveau (data/ai/easy|normal|hard.tres) ; vide = IA historique (S3). Voir AI_LEVELS.md.
+@export var ai_profile: Resource:
+    set(value):
+        ai_profile = value
+        if _ai != null:
+            _ai.configure(ai_profile, training)
+## Mannequin d'entraînement (data/ai/training_*.tres) ; vide = combat. Voir AI_TRAINING.md.
+@export var training: Resource:
+    set(value):
+        training = value
+        if _ai != null:
+            _ai.configure(ai_profile, training)
 ## Données du personnage (M1, docs/architecture/MODULAR_PLAN.md §2.4). Le setter garde
 ## une copie locale : modifier un combattant ne touche ni le .tres ni l'autre combattant.
 @export var stats: Resource = FighterStatsScript.new():
@@ -83,13 +97,19 @@ var animation_state := "Idle"
 var facing := 1.0
 var opponent: CharacterBody3D
 var match_active := true
-var ai_jump_cooldown := 0.0
-## IA : ticks passés à portée d'attaque ; elle ne frappe qu'après ai_reaction_ticks
-## (temps de réaction humain à l'approche), remis à zéro hors de portée.
-@export var ai_reaction_ticks := 12
-var ai_range_ticks := 0
-var ai_takeoff_x := INF
-var ai_step_platform: StaticBody3D
+## Proxy historique (test_fairness) : temps de réaction du profil de l'IA, en ticks.
+var ai_reaction_ticks: int:
+    get: return ai.profile.reaction_ticks
+    set(value): ai.profile.reaction_ticks = value
+var ai: FighterAIScript:
+    get:
+        if _ai == null:
+            _ai = FighterAIScript.new()
+            _ai.name = "AI"
+            add_child(_ai)
+            _ai.configure(ai_profile, training)
+        return _ai
+var _ai: FighterAIScript
 ## Mouvement (#5) : composant FighterMotor, nœud enfant « Motor » (M2).
 var motor: FighterMotorScript:
     get:
@@ -166,6 +186,7 @@ func _ready() -> void:
     add_child(vfx)
     if not player_controlled:
         facing = -1.0
+        ai.reset()
 
 func request_attack() -> void:
     combat.request_attack()
@@ -200,10 +221,8 @@ func reset_fighter() -> void:
     input.release_all()
     combat.reset()
     match_active = true
-    ai_jump_cooldown = 0.0
-    ai_range_ticks = 0
-    ai_takeoff_x = INF
-    ai_step_platform = null
+    if _ai != null:
+        _ai.reset()
     recoil = 0.0
     _movement_reset()
     facing = 1.0 if player_controlled else -1.0
@@ -230,59 +249,6 @@ func update_visual(delta: float) -> void:
         frost_visual.play_state(animation_state)
         frost_visual.sync_fighter(self)
 
-func _ai_axis() -> float:
-    if not ai_enabled or not is_instance_valid(opponent) or opponent.defeated_state:
-        return 0.0
-    var goal: Vector3 = opponent.global_position
-    # Use a reachable side platform when the target is above one-jump height.
-    if is_instance_valid(ai_step_platform):
-        var step_top: float = OneWayPlatform.box_top(ai_step_platform)
-        if (is_on_floor() and global_position.y >= step_top - 0.1) or goal.y <= global_position.y + 0.5:
-            ai_step_platform = null
-        else:
-            goal = Vector3(ai_step_platform.global_position.x, step_top, 0.0)
-    if not is_instance_valid(ai_step_platform) and goal.y - global_position.y > jump_speed * jump_speed / (2.0 * gravity) - 0.1:
-        var best_distance := INF
-        for candidate in get_parent().get_children():
-            if candidate is StaticBody3D:
-                var top: float = OneWayPlatform.box_top(candidate)
-                var rise: float = top - global_position.y
-                if rise > 0.4 and rise < jump_speed * jump_speed / (2.0 * gravity) - 0.1:
-                    var distance: float = absf(candidate.global_position.x - global_position.x)
-                    if distance < best_distance:
-                        best_distance = distance
-                        ai_step_platform = candidate
-                        goal = Vector3(candidate.global_position.x, top, 0.0)
-    var gap: Vector3 = goal - global_position
-    if absf(gap.x) > 0.05:
-        facing = signf(gap.x)
-    if is_on_floor() and gap.y > 0.6:
-        if is_inf(ai_takeoff_x) and ai_jump_cooldown <= 0.0:
-            # If a platform blocks a direct jump, run past its nearest edge first.
-            var ray := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 2.05, 0), global_position + Vector3(0, 3.1, 0), 1)
-            var ceiling := get_world_3d().direct_space_state.intersect_ray(ray)
-            if not ceiling.is_empty():
-                var platform = ceiling["collider"]
-                if platform is StaticBody3D:
-                    var half_width: float = OneWayPlatform.box_half_width(platform)
-                    var side := -1.0 if global_position.x < platform.global_position.x else 1.0
-                    ai_takeoff_x = platform.global_position.x + side * (half_width + 0.75)
-        if not is_inf(ai_takeoff_x):
-            if absf(global_position.x - ai_takeoff_x) > 0.12:
-                return signf(ai_takeoff_x - global_position.x)
-            ai_takeoff_x = INF
-        if ai_jump_cooldown <= 0.0:
-            input.tap(&"ai", FighterInput.JUMP)
-            ai_jump_cooldown = 0.9
-    var attack_gap: Vector3 = opponent.global_position - global_position
-    if absf(attack_gap.x) <= 1.5 and absf(attack_gap.y) <= 0.9:
-        ai_range_ticks += 1
-        if ai_range_ticks >= ai_reaction_ticks:
-            input.tap(&"ai", FighterInput.ATTACK)
-        return 0.0
-    ai_range_ticks = 0
-    return signf(gap.x) if absf(gap.x) > 0.4 else 0.0
-
 func _physics_process(delta: float) -> void:
     # Hitstop (S2 contract): the fighter is frozen; latched input edges wait for the
     # first tick after the freeze.
@@ -290,12 +256,11 @@ func _physics_process(delta: float) -> void:
         combat.hitstop_ticks -= 1
         update_visual(0.0)
         return
-    ai_jump_cooldown = maxf(ai_jump_cooldown - delta, 0.0)
     combat.tick_timers(delta)
     var can_act := combat.can_act()
     if not player_controlled:
         # The AI is just another input source: it writes intents, then they are consumed.
-        input.set_axis(&"ai", Vector2(_ai_axis(), 0.0) if can_act else Vector2.ZERO)
+        ai.think(can_act)
     var intent: FighterInput.Frame = input.consume()
     if not can_act:
         intent = FighterInput.Frame.new()

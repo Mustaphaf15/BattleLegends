@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="AiProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ai/ai_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"hard"
+display_name = "Difficile"
+reaction_ticks = 9
+guard_chance = 0.75
+parry_chance = 0.35
+guard_hold_ticks = 28
+counter_chance = 0.85
+attack_interval_ticks = 0
+special_chance = 0.3
+aggression = 0.9
+preferred_distance = 1.2
+decision_interval_ticks = 8
+mistake_chance = 0.02
+hesitation_ticks = 12
+rng_seed = 1503
