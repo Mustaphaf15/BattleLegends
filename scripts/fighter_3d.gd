@@ -5,6 +5,7 @@ const OneWayPlatform = preload("res://scripts/one_way_platform.gd")
 const FighterStatsScript = preload("res://scripts/fighter/fighter_stats.gd")
 const FighterMotorScript = preload("res://scripts/fighter/fighter_motor.gd")
 const FighterCombatScript = preload("res://scripts/fighter/fighter_combat.gd")
+const CombatVfxScript = preload("res://scripts/vfx/combat_vfx.gd")
 
 signal attack_started(fighter)
 signal special_started(fighter)
@@ -159,6 +160,10 @@ func _ready() -> void:
     frost_visual.set_script(preload("res://scripts/frost_visual.gd") if player_controlled else preload("res://scripts/bot_visual.gd"))
     frost_visual.name = "FrostVisual" if player_controlled else "BotVisual"
     add_child(frost_visual)
+    # #12 : effets visuels et sonores, à l'écoute des signaux du combat (aucune logique).
+    var vfx := CombatVfxScript.new()
+    vfx.name = "CombatVfx"
+    add_child(vfx)
     if not player_controlled:
         facing = -1.0
 
@@ -223,6 +228,7 @@ func update_visual(delta: float) -> void:
     if is_instance_valid(frost_visual):
         frost_visual.scale.x = facing
         frost_visual.play_state(animation_state)
+        frost_visual.sync_fighter(self)
 
 func _ai_axis() -> float:
     if not ai_enabled or not is_instance_valid(opponent) or opponent.defeated_state:

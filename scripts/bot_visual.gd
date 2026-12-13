@@ -3,6 +3,7 @@ extends "res://scripts/frost_visual.gd"
 ## Cinder Warden: original copper/charcoal construct, horned helmet and forge hammer.
 ## Shares the articulated skeleton and animation vocabulary with Frost.
 func _ready() -> void:
+    element = &"ember"
     super._ready()
     var copper := material(Color("b65e30"), 0.7)
     var charcoal := material(Color("252734"), 0.9)
