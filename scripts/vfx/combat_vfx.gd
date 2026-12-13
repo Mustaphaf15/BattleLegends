@@ -314,6 +314,7 @@ func _on_defeated(_fighter: Node) -> void:
 # --- Tick -------------------------------------------------------------------------------
 
 func _physics_process(_delta: float) -> void:
+    _keep_overlay_free()
     _tick_emitters()
     _tick_meshes()
     if fighter == null or fighter.get("combat") == null:
@@ -363,6 +364,14 @@ func _update_shield(combat: Node) -> void:
     var flash := float(_shield_flash) / 8.0
     _shield_material.albedo_color = Color(0.6, 0.9, 1.0, 0.22 + 0.45 * flash)
     shield.scale = Vector3.ONE * (1.0 + 0.15 * flash)
+
+## Le liseré de l'arène (material_overlay) est posé sur les maillages VISIBLES d'un
+## combattant, y compris quand l'option « effets réduits » est recoupée en plein combat :
+## un effet visible à cet instant le recevrait. Les VFX n'en portent jamais.
+func _keep_overlay_free() -> void:
+    for node in [spark, shield, ring]:
+        if node.material_overlay != null:
+            node.material_overlay = null
 
 func _tick_meshes() -> void:
     if _shield_flash > 0:

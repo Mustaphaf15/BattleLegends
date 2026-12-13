@@ -424,8 +424,10 @@ func test_ko() -> void:
 
 ## Appels de dessin ajoutés par les VFX : 0 au repos, pic borné en plein combat.
 func test_arena_cost() -> void:
-    var arena := t.instance_arena(false)
+    var arena: Node3D = load(TestHelpers.ARENA_3D).instantiate()
     arena.persist_touch_config = false
+    arena.get_node("Bot").ai_enabled = false
+    root.add_child(arena)
     await t.ticks(30)
     var frost: Node = arena.get_node("Frost")
     var bot: Node = arena.get_node("Bot")
@@ -448,7 +450,35 @@ func test_arena_cost() -> void:
     var peak := vfx_draws(arena)
     print("VFX draw calls: rest %d, peak %d (spark + ring + shield per fighter, %d emitters)" % [rest, peak, CombatVfxScript.active_emitter_count()])
     t.check(peak <= 9, "VFX peak draw calls must stay bounded (%d)" % peak)
+    await test_settings_wiring(arena)
     t.free_node(arena)
+
+## Branchement des réglages joueur (#11) dans arena_3d._apply_settings().
+func test_settings_wiring(arena: Node) -> void:
+    var settings: Resource = arena.settings
+    var fxs := [vfx(arena.get_node("Frost")), vfx(arena.get_node("Bot"))]
+    t.check(not CombatVfxScript.is_reduced_effects() and fxs.all(func(fx): return fx.effects_shake), "Default settings: full VFX and camera shake")
+    settings.reduced_effects = true
+    settings.notify_changed()
+    t.check(CombatVfxScript.is_reduced_effects(), "settings.reduced_effects must reach CombatVfx.set_reduced_effects")
+    await t.ticks(2)
+    # Le liseré est reposé quand on revient aux effets complets : un VFX visible à cet
+    # instant ne doit pas le garder.
+    fxs[0]._show_spark(arena.get_node("Frost").global_position, 1.0, 8, Color.WHITE)
+    settings.reduced_effects = false
+    settings.notify_changed()
+    t.check(not CombatVfxScript.is_reduced_effects(), "Reduced effects off again")
+    await t.ticks(1)
+    t.check(fxs[0].spark.material_overlay == null, "A VFX visible when the outline is re-applied must not keep it")
+    settings.screen_shake = false
+    settings.notify_changed()
+    t.check(fxs.all(func(fx): return not fx.effects_shake), "settings.screen_shake = false must disable the camera shake")
+    fxs[1].last_shake = 0.0
+    fxs[1]._shake(0.1)
+    t.check(fxs[1].last_shake == 0.0, "No shake when screen_shake is off")
+    settings.screen_shake = true
+    settings.notify_changed()
+    t.check(fxs.all(func(fx): return fx.effects_shake), "screen_shake back on")
 
 func vfx_draws(arena: Node) -> int:
     var draws := 0
