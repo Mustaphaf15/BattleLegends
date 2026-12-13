@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="AiProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ai/ai_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"normal"
+display_name = "Normal"
+reaction_ticks = 12
+guard_chance = 0.4
+parry_chance = 0.1
+guard_hold_ticks = 24
+counter_chance = 0.4
+attack_interval_ticks = 20
+special_chance = 0.15
+aggression = 0.8
+preferred_distance = 1.4
+decision_interval_ticks = 10
+mistake_chance = 0.15
+hesitation_ticks = 20
+rng_seed = 1502
