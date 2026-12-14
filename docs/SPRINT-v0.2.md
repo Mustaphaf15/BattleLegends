@@ -1,5 +1,7 @@
 # Suivi du sprint Battle Legends v0.2
 
+> **Document historique** (novembre 2026), conservé pour mémoire. Il ne décrit plus l'état du projet : voir `docs/production/AUDIT_GLOBAL_2026-12-14.md` et `docs/production/ROADMAP_CODEX.md`.
+
 État consigné le 6 novembre 2026. Le sprint est **en cours**. La livraison complète de Battle Legends v0.2 n'est pas validée.
 
 Le travail avance dans l'ordre du backlog. Une compilation verte ne remplace ni la vérification du rendu Android ni les tests du gameplay. La tâche suivante commence après satisfaction des critères d'acceptation de la tâche actuelle.

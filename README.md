@@ -1,42 +1,95 @@
 # Battle Legends
 
-Prototype Android Godot 4.4.1. Le sprint v0.2 est en cours ; la scène principale est désormais une architecture 3D provisoire. Le prototype 2D historique (`scenes/arena.tscn`) reste dans le dépôt comme référence, mais n’est plus accessible depuis le jeu (décision du propriétaire du 2026-12-12).
+Jeu de combat de plateforme 2,5D, fantasy mystérieuse et épique dans l'univers d'Aetheria. Godot 4.4.1 (rendu GL Compatibility), Android en priorité.
 
-## Prototype 3D
+**État au 2026-12-14 : prototype jouable avancé (vertical slice), non validé sur téléphone réel.** Le détail, avec une preuve par fonctionnalité, se trouve dans [`docs/production/AUDIT_GLOBAL_2026-12-14.md`](docs/production/AUDIT_GLOBAL_2026-12-14.md).
 
-Caméra orthographique de côté, environnement éclairé, matériaux compatibles mobile, plateformes physiques réutilisables et Frost avec un modèle original d’armure/cristaux et Cinder Warden, adversaire original cuivre/charbon à cornes et marteau. Déplacement horizontal et saut physiques du joueur, au clavier ou avec les commandes tactiles multitouch (joystick analogique, A/X/Y/B à l’appui, pause, mode gaucher ; #6). Frost dispose de neuf animations (Idle, Run, Jump, Fall, Attack, Block, Parry, Hit, KO), de cristaux mobiles et d’une attaque visuelle via X (clavier ou bouton tactile). La forêt magique comporte arbres, plantes, rochers, cristaux, particules et deux champignons rebondissants de récupération aux bords. Les plateformes hautes se traversent depuis dessous puis permettent d’atterrir dessus. Le bot poursuit, saute et attaque automatiquement. Le combat 3D de référence possède PV, coups, recul, étourdissement, victoire/défaite et Rejouer.
+## Ce qui est jouable aujourd'hui
 
-La CI Android Emulator QA installe et lance l’APK exact sur Android 10 x86_64, puis produit une capture et les logs. Une capture doit être revue pour valider le rendu. Ce smoke test ne valide ni le multitouch ni les performances sur téléphone.
+- **Écran de démarrage** (`scenes/ui/mode_select.tscn`) : choix du mode et du niveau de l'IA (Facile, Normal, Difficile ; Normal par défaut). Le choix est mémorisé.
+- **Modes** :
+  - **Survival** : barre de PV, KO à 0 PV ; Luna sauve une fois par match, puis chaque chute coûte 15 PV.
+  - **Smash** : les dégâts font monter un pourcentage, le knockback grandit avec lui ; 3 vies, éjection hors de l'écran.
+  - **Duel compétitif** : Survival sans Luna ni aléa.
+  - **Entraînement** : mannequin, PV infinis.
+- **Arène** : la forêt magique d'Elyndor, île suspendue avec un fond en couches, deux champignons rebondissants et trois plateformes traversables par-dessous. La plateforme haute s'atteint au double saut.
+- **Personnages** : **Frost** (glace, rapide) contre **Cinder Warden** (feu et forge, lourd). Modèles low-poly originaux et procéduraux.
+- **Combat** :
+  - chaîne X1-X2-X3, coups haut, bas et aérien, avec atterrissage pénalisé ;
+  - 4 spéciaux Y par personnage selon la direction, avec cooldowns et un usage par vol pour le spécial haut ;
+  - garde B maintenue avec jauge et rupture, parade au bon timing, Perfect Punish ;
+  - hitstop et anti-combo infini ;
+  - les combattants ne se traversent pas, mais on peut sauter par-dessus l'adversaire.
+- **IA** : passe par les mêmes commandes qu'un joueur, avec un temps de réaction et sans tricher. Le niveau Difficile garde, pare et utilise les spéciaux.
+- **Présentation** :
+  - poses calées sur les frames actives des coups ;
+  - étincelles de la couleur de l'attaquant ;
+  - effets de glace, de braise, de garde et de parade ;
+  - secousses de caméra désactivables ;
+  - 7 sons générés par le code, **jamais encore écoutés sur un téléphone**.
+- **Réglages** (menu pause ❚❚) : mode gaucher, taille et opacité des commandes, effets réduits, secousses. Ils sont enregistrés dans `user://`.
 
 ## Commandes
 
-- **Clavier** : Q/D ou flèches pour se déplacer, Espace ou A pour sauter, X pour attaquer, Y pour l’attaque spéciale, B pour la garde, Échap ou P pour la pause.
-- **Tactile (Android)** : joystick analogique (zone morte radiale 0,20) et losange A/X/Y/B : Y en haut, A en bas, X côté intérieur, B côté extérieur. Les boutons agissent à l’appui et sont multitouch (chaque doigt est suivi par son index). Le losange est aplati pour rester sous les plateformes latérales. Joystick et boutons s’écartent des champignons rebondissants et de toute plateforme, sans jamais se chevaucher. Cibles d’au moins 48 dp, converties avec la densité de l’écran. La zone sûre (encoche) est respectée.
-- **Boutons d’interface** (REJOUER, REPRENDRE et réglages du menu pause) : ils répondent au tap de n’importe quel doigt, même quand un autre doigt tient le joystick. Un tap ne déclenche qu’une action, sans doublon entre le toucher et la souris émulée (`scripts/input/touch_ui_bridge.gd`).
-- **Menu pause** (bouton ❚❚ en haut au centre) : mode gaucher (joystick à droite), taille et opacité des commandes. Les réglages s’appliquent immédiatement. Ils sont enregistrés dans `user://touch_controls.cfg` à la fermeture du menu, ou à la suspension de l’application s’ils ont changé, et non à chaque cran de curseur.
+- **Tactile** : joystick analogique à gauche, losange à droite (droite et gauche inversées en mode gaucher). Toutes les commandes sont multitouch et réagissent à l'appui.
 
-Décisions de l’orchestrateur (S1, définitives) :
-- **affichage** : `window/stretch/mode="canvas_items"` avec `window/stretch/aspect="expand"`, sur une base de 1280×720. Les écrans plus larges que 16:9 gagnent de la largeur ; les tablettes 4:3 gagnent de la hauteur ;
-- **perte de focus** (bouton d’accueil, volet de notifications) : toutes les commandes sont relâchées et le menu pause s’ouvre.
+  | Bouton | Action |
+  |---|---|
+  | **A** (bas) | saut, double saut ; un appui court fait un saut court |
+  | **X** | attaque et combos (+ direction : coup haut ou coup bas) |
+  | **Y** (haut) | attaque spéciale (seule, côté, haut, bas) |
+  | **B** | garde maintenue ; un appui au bon moment fait une parade |
 
-Disposition vérifiée en headless par `tools/test_touch_layout.gd` sur les formats 20:9 (2400×1080), 19,5:9 (2340×1080), 16:9 (1920×1080), 4:3 (2048×1536) et 18:9 (1440×720), en mode droitier et gaucher. La densité et l’encoche y sont simulées : ce test ne remplace pas un essai sur téléphone.
+- **Clavier** : Q/D ou flèches pour se déplacer, Espace ou A pour sauter, X attaque, Y spécial, B garde, Échap ou P pour la pause.
 
-## Fonctionnalités de la référence 2D
+## Ce qui manque
 
-Référence historique figée, distincte de la scène 3D principale. Combat Frost contre bot, déplacement, saut, attaque, blocage maintenu (B), parry (Y, ancien schéma), combo XXXX pendant un étourdissement. Boutons Y en haut, B à droite, A en bas, X à gauche. Rejouer restaure les états du combat. Les contacts sont libérés lors de la suspension.
+Le suivi se fait dans les issues GitHub ; la planification est dans [`docs/production/ROADMAP_CODEX.md`](docs/production/ROADMAP_CODEX.md).
 
-## Installation
+| Élément manquant | Issue |
+|---|---|
+| Validation sur téléphone réel des sprints S1 à S4 : multitouch, ressenti, rendu, sons, performance | #20 |
+| Zephyr et Terra, sélection du personnage (en cours) | #16 |
+| Minuterie, manches au meilleur des 3, DI, IA qui revient sur l'île en Smash, mode Arcade | #14, #15 |
+| Sauvegarde de la progression | #17 |
+| Quête des Quatre Sceaux | #18 |
+| Legend dans le jeu 3D | #19 |
+| Mode en ligne entre amis | voir la roadmap |
+| Roster cible de 20 personnages, autres arènes | voir la roadmap |
 
-Télécharger et extraire l’artifact de la dernière compilation verte dans Actions. Installer le fichier APK sur un appareil Android ARM64 (Android 5 ou ultérieur), en autorisant l’installation depuis cette source. Signature debug : prototype de développement.
+**Legend** (décision du propriétaire) : une voie garantie, dont le détail n'est volontairement pas publié, et en plus un tirage de **1/100 000** par victoire éligible, configurable, qui ne remplace pas cette voie. L'ancienne voie « million de kills » est **définitivement abandonnée**. Cinématique prévue d'environ 2 minutes, sans voix parlée. Rien de tout cela n'est encore implémenté dans le jeu 3D.
 
-## Validation
+**Référence 2D historique** (`scenes/arena.tscn`, `scripts/arena.gd`) : conservée dans le dépôt, inaccessible depuis le jeu, figée. Ses limites sont connues :
+- coups qui ignorent la hauteur ;
+- plateformes sans collisions ;
+- ancien tirage 1/600 000.
 
-La CI importe le projet, lance un smoke test headless et les régressions `tools/test_baseline.gd`, puis exporte et vérifie le contenu et la signature de l’APK. Ces contrôles ne remplacent pas une installation et des essais sur Android.
+Elle ne fait pas référence.
 
-## Limites connues
+## Développement
 
-Modèles procéduraux de prototype. Le blocage/parry 3D réels, les hitboxes formelles et les modes Survival/Smash sélectionnables restent à livrer. B/Y activent actuellement des poses provisoires. Cible validée (2026-12-12) : A saut/double saut, X attaque, **Y attaque spéciale**, **B garde maintenue et parade au timing** (voir `docs/design/COMBAT_SPEC.md`). Les commandes tactiles 3D (joystick analogique, A/X/Y/B) sont testées en headless (injection d’événements multi-doigts) mais pas encore validées sur un téléphone physique.
+- Godot **4.4.1**, ne pas changer de version. Tests headless déterministes :
+  ```
+  GODOT_BIN=/chemin/vers/godot-4.4.1 bash tools/run_tests.sh
+  ```
+  La suite compte 38 suites `tools/test_*.gd`, tourne à `--fixed-fps 60` et échoue sur toute ligne `ERROR:`.
+- **CI GitHub** :
+  - `Headless tests` sur chaque PR ;
+  - `Build Android APK` (suite complète, export et vérification de l'APK) sur `main` ;
+  - `Android Emulator QA` (installation et lancement sur Android 10 x86_64, capture et logs) ;
+  - GitGuardian.
+- Ces contrôles **ne remplacent pas** un essai sur téléphone : procédure dans [`docs/qa/DEVICE_VALIDATION.md`](docs/qa/DEVICE_VALIDATION.md).
+- Documents de référence :
 
-La référence 2D conserve ses limites historiques : plateformes dessinées sans collisions, attaques ignorant la distance verticale et option joystick/flèches changeant seulement le libellé.
+  | Document | Contenu |
+  |---|---|
+  | [`docs/design/COMBAT_SPEC.md`](docs/design/COMBAT_SPEC.md) | Spécification du combat |
+  | [`docs/architecture/COMBAT_CONTRACT.md`](docs/architecture/COMBAT_CONTRACT.md) | Contrat de combat |
+  | [`docs/architecture/INPUT_CONTRACT.md`](docs/architecture/INPUT_CONTRACT.md) | Contrat d'entrées |
+  | [`docs/design/TEST_MATRIX.md`](docs/design/TEST_MATRIX.md) | Matrice de tests |
+  | [`docs/lore/BIBLE.md`](docs/lore/BIBLE.md) | Bible, partie publique |
+  | [`AGENTS.md`](AGENTS.md) | Règles des agents |
 
-Legend (décision du 2026-12-12) : Legend se mérite par une voie garantie, dont les détails ne sont volontairement pas publiés ; un tirage aléatoire de **1/100 000** par victoire éligible, configurable, est une possibilité supplémentaire qui ne la remplace pas. Ni cette voie, ni le tirage 1/100 000, ni la sauvegarde ne sont encore implémentés dans la scène 3D. La référence 2D conserve un ancien tirage 1/600 000 avec une présentation textuelle temporaire ; il ne fait pas référence. La voie « million de kills » du README initial est abandonnée. La cinématique finale complète n’est pas livrée.
+## Installation (développement)
+
+Télécharger l'artefact APK de la dernière compilation verte de `main` dans GitHub Actions, puis l'installer sur un appareil Android ARM64 en autorisant les sources inconnues. C'est un build debug de prototype, pas une release.

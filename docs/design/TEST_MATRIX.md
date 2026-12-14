@@ -16,6 +16,31 @@ Revue QA du 2026-12-12 (main `8b5bb06`, 13 suites `tools/test_*.gd`) :
 
 Procédure sur téléphone : `docs/qa/DEVICE_VALIDATION.md`. **Aucune validation sur téléphone réel n'a encore eu lieu.**
 
+## 0. Revue d'audit du 2026-12-14 (main `269231f`, 38 suites) — fait foi sur les colonnes « Main » des §4 à §7
+
+Les colonnes « Main » des §4 à §7 ci-dessous datent d'avant S2 et sont **périmées** : ce tableau les remplace. ✅ = implémenté et couvert par le test cité ; ❌ = non implémenté ; ⚠️ = implémenté avec écart à la spec. Aucune ligne n'est validée sur téléphone réel (§9).
+
+| ID | État | Preuve | Remarque |
+|---|---|---|---|
+| CMB-01 à CMB-08, CMB-10 | ✅ | `tools/test_attacks.gd` (IDs cités dans le test) | |
+| CMB-09 Hitstop | ✅ | `tools/test_combat_contract.gd` | |
+| CMB-11 Anti-infini | ✅ | `tools/test_attacks.gd` (`test_anti_infinite`), `tools/test_fairness.gd` | fin de protection quand on agit (#41) |
+| CMB-12 Lisibilité | ⚠️ | captures redroid `evidence/anim-*.png` | **R** requis |
+| GRD-01, GRD-03 à GRD-07 | ✅ | `tools/test_guard.gd`, `tools/test_guard_parry.gd` | |
+| GRD-02 Jauge | ⚠️ | `tools/test_guard.gd` | coût 1,0 × dégâts (PROPOSITION BAL-08) au lieu de 3 |
+| GRD-08 IA ne spamme pas B | ⚠️ | `tools/test_ai.gd` (garde après temps de réaction) | mesure 200 s IA vs IA non faite |
+| SPC-01 à SPC-04 | ✅ | `tools/test_specials.gd` | |
+| SPC-05 Garde contre spécial | ✅ | `tools/test_guard.gd:75` (15 %) | |
+| SPC-06 Différenciation | ✅ | `tools/test_specials.gd`, `data/fighters/*.tres` | |
+| MOD-01, MOD-03, MOD-06 | ✅ | `tools/test_modes_survival.gd` | chute −15 PV, 90 f intangible |
+| MOD-02 Minuterie | ❌ | — | #14 |
+| MOD-04, MOD-05 | ✅ | `tools/test_modes_smash.gd` | X3 éjecte Cinder vers 140 % |
+| MOD-07 Presets sans aléa | ✅ | `tools/test_modes_competitive.gd` | |
+| MOV-14 Accélération | ❌ | `tools/test_fighter_motor.gd:37` (« no ground accel yet ») | #5 |
+| INP-03 Seuil directionnel | ✅ | `tools/test_specials.gd`, `tools/test_attacks.gd` (résolution par dominance dans `fighter_specials.gd:164`) | |
+| BAL-01 à BAL-10 | ⚠️ | `tools/sim_ai_matches.gd`, `docs/design/AI_LEVELS.md` | 2 personnages seulement ; BAL-10 **R** |
+| DEV-31 Réglages après redémarrage | ⚠️ | `tools/test_settings.gd` (écriture/relecture) | redémarrage réel **R** |
+
 ## 1. Contrat spec ↔ scène (déjà automatisé)
 
 | ID | Exigence | Type | Procédure | Pass / Fail | Issue | Main |
