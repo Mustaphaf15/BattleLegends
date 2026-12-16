@@ -132,7 +132,7 @@ L'architecture est saine et testable :
 | E2 | README : « B/Y poses provisoires », « modes non sélectionnables », CI réduite à `test_baseline` | `README.md` | Réécrit (état réel, limites, commandes) |
 | E3 | AGENTS.md : « la scène active est `arena_3d.tscn` », « première tâche #2 » | `AGENTS.md` | Mis à jour : scène principale `mode_select`, règles de fusion actuelles |
 | E4 | La roadmap ignorait le mode en ligne et classait « 20 personnages » hors MVP | `docs/production/ROADMAP_CODEX.md` | Roadmap révisée : en ligne et 20 personnages deviennent des objectifs, avec leurs sprints |
-| E5 | Cinématique de Legend : la bible dit « sans voix **chantée** » (README initial), le propriétaire demande « aucune voix **parlée** » | `docs/lore/BIBLE.md` §Legend | La décision la plus récente (aucune voix parlée) est consignée ; **reste à confirmer** si le chant est aussi exclu (§9) |
+| E5 | Cinématique de Legend : la bible dit « sans voix **chantée** » (README initial), le propriétaire demande « aucune voix **parlée** » | `docs/lore/BIBLE.md` §Legend | **Tranché le 2026-12-16** : ni voix parlée ni paroles chantées ; chœurs sans paroles permis (§9 bis) |
 | E6 | Tirage 1/600 000 dans la référence 2D, contre 1/100 000 décidé | `scripts/arena.gd:103` | Référence historique figée, inaccessible ; conservée telle quelle et documentée, implémentation 3D à faire dans #19 |
 | E7 | Coût de garde 1,0 par point de dégât contre 3 dans la spec | `fighter_stats.gd`, `COMBAT_SPEC.md` §8 | PROPOSITION BAL-08 (arbitrage S2) ; à valider en jeu |
 | E8 | Accélération au sol spécifiée (MOV-14) mais non implémentée | `COMBAT_SPEC.md` §3, `test_fighter_motor.gd:37` | Reste ouvert dans #5 ; décision de ressenti sur téléphone |
@@ -243,6 +243,18 @@ Le détail figure dans `docs/production/ROADMAP_CODEX.md`. **Ordre retenu et jus
 4. **Mode en ligne** : choix entre service de relais, serveur dédié ou pair à pair. Toute option payante (serveur, relais) exige l'accord du propriétaire (dépenses).
 5. **Roster de 20** : les noms et le lore des 16 personnages restants sont à fournir ou à valider par le propriétaire. Les agents n'inventent aucun canon.
 6. **Publication** : aucune release publique sans accord.
+
+---
+
+## 9 bis. Réponses du propriétaire (2026-12-16)
+
+1. **PR #56** : fusion autorisée (commit `61dd7d6`).
+2. **Cinématique de Legend** : ≈ 2 minutes, **aucune voix parlée et aucune parole chantée**. Les chœurs sans paroles sont permis s'ils servent l'ambiance mystérieuse et épique (`docs/lore/BIBLE.md` §Legend).
+3. **Valeurs en PROPOSITION** (garde 1,0 ; −15 PV par chute en Survival ; formule Smash ; IA Normal par défaut ; 1 sauvetage de Luna par match) : **validées provisoirement**, à réajuster après le test sur téléphone (#20).
+4. **Hébergement en ligne** : aucun service payant. L'étude #51 se fait sur les machines existantes ; des options chiffrées seront présentées avant le S9.
+5. **16 personnages** : les agents proposent une liste (nom, royaume, rôle) que le propriétaire valide. Rien ne devient canon sans son accord (#53).
+6. **Règle de fusion** : les PR de **documentation et de tests** peuvent être fusionnées sans demander, CI verte. Toute PR qui touche au **code de jeu** attend l'accord explicite du propriétaire.
+7. **Suite** : S5 dans l'ordre #50, #16, #48. Le propriétaire teste lui-même l'APK S4a sur son téléphone.
 
 ---
 
