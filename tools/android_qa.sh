@@ -27,6 +27,8 @@ timeout 10s adb shell settings put system user_rotation 1
 timeout 10s adb shell settings put secure immersive_mode_confirmations confirmed
 timeout 90s adb install -r "$apk" | tee "$evidence/install.txt"
 timeout 10s adb shell am force-stop "$package"
+# Fresh settings: the select screen then focuses its default mode (Survival).
+timeout 10s adb shell pm clear "$package"
 timeout 10s adb logcat -c
 timeout 30s adb shell am start -W -n "$package/com.godot.game.GodotApp" | tee "$evidence/launch.txt"
 if grep -E 'Error:|Exception' "$evidence/launch.txt"; then
@@ -66,9 +68,35 @@ if grep -Ei 'immersive_cling|Viewing full screen' "$evidence/ui-after.xml"; then
   exit 1
 fi
 timeout 10s adb shell dumpsys activity activities > "$evidence/activities.txt"
-grep -E "mResumedActivity.*$package" "$evidence/activities.txt"
+grep -E "ResumedActivity.*$package" "$evidence/activities.txt"
+# 1. Select screen (main scene): mostly its flat night-blue background.
+timeout 15s adb exec-out screencap -p > "$evidence/select.png"
+timeout 15s adb exec-out screencap > "$evidence/select.raw"
+python3 tools/qa_screen_check.py select "$evidence/select.raw" | tee "$evidence/select-check.txt"
+# 2. Enter the arena: Space is ui_accept and Survival has focus (no blind gameplay tap).
+# Software GPUs compile the arena shaders slowly: poll up to 90 s instead of a fixed wait.
+timeout 10s adb shell input keyevent KEYCODE_SPACE
+arena_shown=0
+for attempt in $(seq 1 18); do
+  sleep 5
+  timeout 10s adb shell pidof "$package" > "$evidence/pid-arena.txt"
+  timeout 15s adb exec-out screencap > "$evidence/arena.raw"
+  if python3 tools/qa_screen_check.py arena "$evidence/arena.raw" > "$evidence/arena-check.txt" 2>&1; then
+    echo "Arena shown after $((attempt * 5)) s" >> "$evidence/arena-check.txt"
+    arena_shown=1
+    break
+  fi
+done
+cat "$evidence/arena-check.txt"
+if [[ $arena_shown -ne 1 ]]; then
+  timeout 15s adb exec-out screencap -p > "$evidence/arena.png" || true
+  echo 'The arena never appeared after choosing Survival' >&2
+  exit 1
+fi
+sleep 5  # let the HUD and the fighters settle before the evidence screenshot
 timeout 15s adb exec-out screencap -p > "$evidence/arena.png"
 test -s "$evidence/arena.png"
+rm -f "$evidence/select.raw" "$evidence/arena.raw"
 sleep 8
 timeout 10s adb shell pidof "$package" | tee "$evidence/pid-end.txt"
 capture_logs
@@ -80,8 +108,9 @@ cat > "$evidence/result.txt" <<EOF
 Android emulator smoke: PASS
 APK: $apk
 Device: Android API 29 x86_64, ANGLE + SwiftShader software GPU
-Verified: installation, launch, live process checks, unobscured foreground activity, no Godot/script/fatal errors.
-Screenshot: arena.png (visual review required).
+Verified: installation, launch, select screen, entry into the Survival arena, live process checks,
+unobscured foreground activity, no Godot/script/shader/fatal errors on both scenes.
+Screenshots: select.png and arena.png (visual review required).
 This test does not validate touch gameplay or device performance.
 EOF
 cat "$evidence/result.txt"
