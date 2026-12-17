@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SpecialData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/special_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"terra_crushing_leap"
+display_name = "Saut écrasant"
+kind = 2
+startup = 8
+active = 16
+recovery = 18
+damage = 11
+hitstun = 22
+blockstun = 12
+hitstop = 7
+knockback = Vector2(2.5, 6.0)
+hitbox_center = Vector2(0.5, 1.0)
+hitbox_size = Vector2(1.8, 2.0)
+cooldown_ticks = 0
+once_per_air = true
+pose = "Attack"
+launch_velocity = Vector2(3.0, 13.0)
+armor_hits = 1
+armor_from = 0
+chip_ratio = 0.15
+is_special = true

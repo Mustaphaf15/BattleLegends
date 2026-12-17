@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="SpecialData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/special_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"zephyr_updraft"
+display_name = "Courant ascendant"
+kind = 2
+startup = 3
+active = 16
+recovery = 14
+damage = 4
+hitstun = 16
+blockstun = 10
+hitstop = 5
+knockback = Vector2(1.0, 6.0)
+hitbox_center = Vector2(0.2, 1.2)
+hitbox_size = Vector2(1.4, 2.0)
+cooldown_ticks = 0
+once_per_air = true
+pose = "Attack"
+launch_velocity = Vector2(2.0, 14.5)
+chip_ratio = 0.15
+is_special = true

@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="SpecialData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/special_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"terra_ground_wave"
+display_name = "Onde tellurique"
+kind = 0
+startup = 18
+active = 1
+recovery = 20
+damage = 8
+hitstun = 22
+blockstun = 12
+hitstop = 6
+knockback = Vector2(3.0, 0)
+is_projectile = true
+hitbox_center = Vector2(0, 0)
+hitbox_size = Vector2(0.9, 0.6)
+cooldown_ticks = 180
+pose = "Attack"
+spawn_offset = Vector2(0.9, 0.3)
+projectile_velocity = Vector2(9.0, 0)
+projectile_gravity = 0.0
+projectile_lifetime = 45
+projectile_hits_world = false
+projectile_style = &"quake"
+projectile_color = Color(0.478, 0.353, 0.227, 1)
+chip_ratio = 0.15
+is_special = true

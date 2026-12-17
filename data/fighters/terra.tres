@@ -1,0 +1,73 @@
+[gd_resource type="Resource" script_class="FighterStats" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/fighter/fighter_stats.gd" id="1"]
+[ext_resource type="Resource" path="res://data/specials/terra/neutral.tres" id="neutral"]
+[ext_resource type="Resource" path="res://data/specials/terra/side.tres" id="side"]
+[ext_resource type="Resource" path="res://data/specials/terra/up.tres" id="up"]
+[ext_resource type="Resource" path="res://data/specials/terra/down.tres" id="down"]
+[ext_resource type="Resource" path="res://data/attacks/terra/x1.tres" id="atk_x1"]
+[ext_resource type="Resource" path="res://data/attacks/terra/x2.tres" id="atk_x2"]
+[ext_resource type="Resource" path="res://data/attacks/terra/x3.tres" id="atk_x3"]
+[ext_resource type="Resource" path="res://data/attacks/terra/up.tres" id="atk_up"]
+[ext_resource type="Resource" path="res://data/attacks/terra/down.tres" id="atk_down"]
+[ext_resource type="Resource" path="res://data/attacks/terra/air.tres" id="atk_air"]
+
+[resource]
+script = ExtResource("1")
+id = &"terra"
+display_name = "Terra"
+move_speed = 5.4
+jump_speed = 10.5
+gravity = 28.0
+double_jump_speed = 8.0
+max_air_jumps = 1
+coyote_ticks = 6
+jump_buffer_ticks = 6
+jump_release_multiplier = 0.36
+max_fall_speed = 18.0
+drop_through_ticks = 12
+drop_through_depth = 0.3
+drop_axis_threshold = -0.5
+one_way_min_tolerance = 0.1
+max_health = 105
+attack_damage = 12
+attack_interval = 0.65
+attack_windup = 0.14
+hitstun = 0.35
+recoil_speed = 3.0
+special_axis_threshold = 0.5
+special_neutral = ExtResource("neutral")
+special_side = ExtResource("side")
+special_up = ExtResource("up")
+special_down = ExtResource("down")
+guard_startup_ticks = 2
+guard_release_ticks = 4
+guard_meter_max = 140.0
+guard_cost_per_damage = 1.0
+guard_regen_per_second = 25.0
+guard_regen_delay_ticks = 45
+guard_break_ticks = 60
+guard_meter_after_break = 140.0
+guard_pushback_ratio = 0.5
+parry_window_ticks = 6
+parry_hitstop_ticks = 8
+parry_stun_ticks = 45
+parry_rearm_ticks = 20
+parry_pose_ticks = 12
+parry_stuns_projectile_shooter = false
+perfect_punish_hits = 4
+perfect_punish_multiplier = 1.5
+perfect_punish_damage_cap = 25
+perfect_punish_eject = Vector2(6, 7)
+perfect_punish_immunity_ticks = 180
+attack_x1 = ExtResource("atk_x1")
+attack_x2 = ExtResource("atk_x2")
+attack_x3 = ExtResource("atk_x3")
+attack_up = ExtResource("atk_up")
+attack_down = ExtResource("atk_down")
+attack_air = ExtResource("atk_air")
+attack_buffer_ticks = 6
+attack_direction_threshold = 0.5
+hitstun_decay_ticks = 2
+hitstun_decay_min_ticks = 8
+combo_reset_actionable_ticks = 10

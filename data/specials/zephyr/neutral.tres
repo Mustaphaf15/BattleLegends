@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="SpecialData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/special_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"zephyr_gust"
+display_name = "Rafale"
+kind = 0
+startup = 12
+active = 1
+recovery = 16
+damage = 4
+hitstun = 16
+blockstun = 10
+hitstop = 5
+knockback = Vector2(4.0, 0)
+is_projectile = true
+hitbox_center = Vector2(0, 0)
+hitbox_size = Vector2(0.9, 0.9)
+cooldown_ticks = 120
+pose = "Parry"
+spawn_offset = Vector2(0.8, 1.2)
+projectile_velocity = Vector2(11.0, 0)
+projectile_gravity = 0.0
+projectile_lifetime = 60
+projectile_hits_world = false
+projectile_style = &"gust"
+projectile_color = Color(0.624, 0.847, 0.812, 1)
+chip_ratio = 0.15
+is_special = true
