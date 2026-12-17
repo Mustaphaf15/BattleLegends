@@ -196,8 +196,8 @@ le halo de Luna est à l'écran.
 - ~~Un projectile tiré juste avant la chute disparaît pendant le portage.~~ **#48 (S5)** :
   il **continue sa course** pendant le portage et la descente (`Projectile` interroge
   `LunaRescue.is_carrying`) ; il disparaît toujours à la fin de manche (`cancel_all`) ou au
-  reset. Test : `tools/test_luna_rescue.gd` (cas 6). PROPOSITION : conserver plutôt
-  qu'annuler, pour ne pas punir un tir légitime fait avant la chute.
+  reset. Test : `tools/test_luna_rescue.gd` (cas 6). **Décision du propriétaire
+  (2026-12-17) : le tir est conservé**, pour ne pas punir un tir légitime fait avant la chute.
 - ~~La réapparition sous y = −8 reste illimitée et gratuite.~~ **#14 (S4)** : la chute suit la
   règle du mode (Survival : −15 PV ; Smash : une vie ; Entraînement : gratuite). Voir `MODES.md`.
 - Le seuil (−2,2) et le chemin dépendent de la géométrie de l'île. **#48 (S5)** : ils sont
