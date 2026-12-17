@@ -77,3 +77,15 @@ extends Resource
 ## Dark ink outline drawn around the fighters (material_overlay, grown back faces).
 @export var outline_color := Color("#08111f")
 @export var outline_width := 0.035
+
+@export_group("Luna rescue (#48)")
+## Geometry of Luna's rescue on this arena (read by scripts/world/luna_rescue.gd), since
+## the threshold and the path depend on the island. Same values as before #48 for Elyndor.
+## Feet height (world y) under which Luna catches a falling fighter.
+@export var luna_fall_threshold_y := -2.2
+## Lift column, at this distance outside the main platform edge (m).
+@export var luna_column_margin := 1.8
+## Release point: this far inside the edge (m)...
+@export var luna_release_inset := 1.2
+## ... and this high above the main platform (m).
+@export var luna_release_height := 1.4

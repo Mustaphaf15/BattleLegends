@@ -49,7 +49,7 @@ Arena3D                        scripts/arena_3d.gd     _setup_match() : MatchRul
 ## 4. Règles de chute (#14, #48)
 
 Ordre des filets, du plus haut au plus bas :
-1. **Luna** sous y = −2,2, si le combattant a encore un sauvetage (`rescues_per_fighter`).
+1. **Luna** sous y = −2,2 (seuil de l'arène, `ArenaTheme.luna_fall_threshold_y`, #48), si le combattant a encore un sauvetage (`rescues_per_fighter`). Ses projectiles déjà tirés continuent leur course pendant le sauvetage (#48).
 2. **Smash** : zone d'éjection basse y < −6 (voir §5).
 3. **Motor** sous y = −8 : `motor.fall_handler` (MatchController) applique `MatchRules.fall_rule` :
 

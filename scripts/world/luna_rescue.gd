@@ -20,10 +20,17 @@ extends Node3D
 ## Ne modifie aucun script de `scripts/fighter*` : n'utilise que l'API publique
 ## (`match_active`, `defeated_state`, `motor.launch`, `combat.apply_stun`,
 ## `combat.set_intangible_ticks` au retour, #48).
+## - Un projectile déjà tiré par le combattant saisi **continue sa course** pendant le
+##   sauvetage (#48) : il ne disparaît qu'à la fin de manche (`cancel_all`) ou au reset.
+##   Le projectile le sait par `LunaRescue.is_carrying(shooter)` (groupe GROUP).
+## - Seuil et chemin viennent de la ressource d'arène (`arena_theme`, ArenaTheme groupe
+##   « Luna rescue ») quand elle est fournie (#48) : une autre île = un autre .tres.
 ## Toutes les valeurs sont des PROPOSITIONS réglables (@export).
 
 const OneWayPlatform = preload("res://scripts/one_way_platform.gd")
 const SfxBank = preload("res://scripts/audio/sfx_bank.gd")
+## Groupe des nœuds LunaRescue (lu par Projectile, #48).
+const GROUP := &"bl_luna_rescue"
 
 ## Un sauvetage commence (le combattant vient d'être saisi sous le seuil).
 signal rescue_started(fighter)
@@ -56,6 +63,9 @@ enum Phase { IDLE, CARRY, DESCENT }
 ## ... et à cette hauteur au-dessus de la plateforme principale (m).
 @export var release_height := 1.4
 @export var main_platform_path := NodePath("../MainPlatform")
+## Ressource d'arène (ArenaTheme) : si fournie, elle fixe au démarrage le seuil et le
+## chemin (fall_threshold_y, column_margin, release_inset, release_height).
+@export var arena_theme: Resource
 @export var fighter_paths: Array[NodePath] = [^"../Frost", ^"../Bot"]
 ## Silhouette lumineuse (désactivable pour les tests de performance).
 @export var show_visual := true
@@ -95,6 +105,9 @@ class RescueState:
     var anchor := Vector3.ZERO
 
 func _ready() -> void:
+    add_to_group(GROUP)
+    if arena_theme != null:
+        apply_arena_theme(arena_theme)
     if fighters.is_empty():
         var found: Array = []
         for path in fighter_paths:
@@ -113,6 +126,24 @@ func setup(list: Array) -> void:
     for fighter in fighters:
         if not _states.has(fighter):
             _states[fighter] = RescueState.new()
+
+## Seuil et chemin de l'arène (ArenaTheme, groupe « Luna rescue », #48).
+func apply_arena_theme(theme: Resource) -> void:
+    arena_theme = theme
+    fall_threshold_y = theme.luna_fall_threshold_y
+    column_margin = theme.luna_column_margin
+    release_inset = theme.luna_release_inset
+    release_height = theme.luna_release_height
+
+## Vrai si un nœud LunaRescue de l'arbre porte ou redescend `fighter` (#48 : ses
+## projectiles continuent alors leur course).
+static func is_carrying(tree: SceneTree, fighter) -> bool:
+    if tree == null:
+        return false
+    for node in tree.get_nodes_in_group(GROUP):
+        if node.is_rescuing(fighter):
+            return true
+    return false
 
 func rescues_used(fighter) -> int:
     return _states[fighter].used if _states.has(fighter) else 0
