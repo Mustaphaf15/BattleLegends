@@ -7,6 +7,7 @@ const CombatVfxScript = preload("res://scripts/vfx/combat_vfx.gd")
 const SkyIslandScript = preload("res://scripts/arena/sky_island.gd")
 const MatchControllerScript = preload("res://scripts/modes/match_controller.gd")
 const ModeCatalogScript = preload("res://scripts/modes/mode_catalog.gd")
+const RosterScript = preload("res://scripts/modes/roster.gd")
 
 ## Loads/saves the player's settings (GameSettings: user://settings.cfg and, for the touch
 ## controls, user://touch_controls.cfg). Tests disable it. Settings apply live; the files
@@ -21,6 +22,11 @@ const ModeCatalogScript = preload("res://scripts/modes/mode_catalog.gd")
 @export var match_rules: Resource
 ## Niveau de l'IA (easy, normal, hard) ; vide = profil de la scène (Normal).
 @export var ai_level: StringName = &""
+## Personnages (#16) : ids de Roster (frost, cinder_warden, zephyr, terra) ; vide = ceux de
+## la scène (Frost contre Cinder Warden). L'écran de sélection les choisit par
+## ModeCatalog.request(). Les nœuds gardent leurs noms « Frost » (joueur) et « Bot ».
+@export var player_fighter: StringName = &""
+@export var opponent_fighter: StringName = &""
 ## Règles du match en cours (nœud « MatchController »).
 var match_controller: Node
 @onready var player = $Frost
@@ -30,8 +36,9 @@ var match_finished := false
 var settings: GameSettings = GameSettingsScript.new()
 var touch_config: TouchControlsConfig = settings.touch
 ## HUD colour of each fighter (health bar fill, name), by FighterStats.id. PROPOSITION:
-## the accent of the fighter's kingdom (BIBLE §2.4: Nivareth for Frost, Vulkhar for Cinder Warden).
-@export var fighter_hud_colors := {&"frost": Color("#a2f2ff"), &"cinder_warden": Color("#ff9e46")}
+## the accent of the fighter's kingdom (BIBLE §2.4: Nivareth for Frost, Vulkhar for Cinder Warden,
+## Aeralis for Zephyr, Thaloria for Terra; see Roster.HUD_COLORS).
+@export var fighter_hud_colors := RosterScript.HUD_COLORS.duplicate()
 var _forest_particles := {}    # CPUParticles3D -> full amount (reduced effects)
 var _touch_config_dirty := false
 @onready var touch_controls = $Interface/TouchControls
@@ -83,6 +90,12 @@ func _setup_match() -> void:
         match_rules = ModeCatalogScript.load_rules(request[0])
     if request[1] != &"":
         ai_level = request[1]
+    if request.size() > 3:
+        if request[2] != &"":
+            player_fighter = request[2]
+        if request[3] != &"":
+            opponent_fighter = request[3]
+    _setup_fighters()
     if match_rules == null:
         match_rules = ModeCatalogScript.load_rules(ModeCatalogScript.DEFAULT_MODE)
     match_controller = MatchControllerScript.new()
@@ -94,6 +107,19 @@ func _setup_match() -> void:
     if match_rules.uses_ai_level and ai_level != &"":
         bot.ai_profile = ModeCatalogScript.load_ai_profile(ai_level)
     $Interface/Title.text = "BATTLE LEGENDS • %s" % match_rules.display_name
+
+## Personnages choisis (#16) : données et modèle de chaque combattant, textes du HUD.
+func _setup_fighters() -> void:
+    if RosterScript.is_fighter(player_fighter):
+        RosterScript.apply(player, player_fighter)
+    if RosterScript.is_fighter(opponent_fighter):
+        RosterScript.apply(bot, opponent_fighter)
+    $Interface/MatchMessage.text = versus_text()
+    $Interface/Hint.text = $Interface/Hint.text.replace("Frost •", "%s •" % player.stats.display_name)
+
+## « FROST VS CINDER WARDEN » : noms des deux combattants en jeu.
+func versus_text() -> String:
+    return "%s VS %s" % [String(player.stats.display_name).to_upper(), String(bot.stats.display_name).to_upper()]
 
 func is_smash() -> bool:
     return match_rules != null and match_rules.is_smash()
@@ -244,7 +270,7 @@ func restart_match() -> void:
     # REJOUER relance le même mode : vies pleines, combattants visibles.
     if match_controller != null:
         match_controller.reset_match()
-    $Interface/MatchMessage.text = "FROST VS CINDER WARDEN"
+    $Interface/MatchMessage.text = versus_text()
     $Interface/Replay.hide()
 
 func _notification(what: int) -> void:

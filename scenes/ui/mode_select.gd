@@ -1,16 +1,24 @@
 extends Control
-## Écran de sélection (#14), scène principale : un bouton par mode et le niveau de l'IA.
+## Écran de sélection (#14), scène principale : un bouton par mode, le niveau de l'IA et
+## (#16) le personnage du joueur (« TOI ») et celui de l'adversaire, parmi les 4 du Roster.
 ## - Toucher un mode lance le match aussitôt, avec le niveau d'IA sélectionné (Normal par
-##   défaut). Le choix est enregistré dans GameSettings (`user://settings.cfg`, section
+##   défaut) et les personnages sélectionnés (Frost contre Cinder Warden par défaut).
+##   Le choix est enregistré dans GameSettings (`user://settings.cfg`, section
 ##   « match ») et repris au lancement suivant ; il passe à l'arène par ModeCatalog.request().
 ## - Style du menu pause (panneau bleu nuit, liseré glacier, boutons bleus), sans refonte.
 ## - Chaque bouton fait au moins une cible tactile (48 dp, voir touch_target_units()) et
 ##   répond à n'importe quel doigt (TouchUiBridge).
 
 const ModeCatalogScript = preload("res://scripts/modes/mode_catalog.gd")
+const RosterScript = preload("res://scripts/modes/roster.gd")
+## Côtés de la sélection de personnage.
+const PLAYER := &"player"
+const OPPONENT := &"opponent"
 
 ## Un mode a été choisi (avant le chargement de l'arène).
 signal mode_chosen(mode_id: StringName, ai_level: StringName)
+## Un personnage a été sélectionné (`side` : player ou opponent).
+signal fighter_selected(side: StringName, fighter_id: StringName)
 
 ## Lit et écrit les réglages sur disque (les tests le coupent ou changent les chemins).
 @export var persist := true
@@ -22,6 +30,7 @@ signal mode_chosen(mode_id: StringName, ai_level: StringName)
 @export var min_touch_dp := 48.0
 const MODE_BUTTON_HEIGHT := 104.0
 const LEVEL_BUTTON_HEIGHT := 72.0
+const FIGHTER_BUTTON_HEIGHT := 64.0
 const MAX_TARGET := 120.0
 
 ## Couleurs du menu pause (scenes/ui/pause_menu.tscn).
@@ -34,8 +43,12 @@ const HEADER_COLOR := Color(0.635, 0.949, 1, 1)
 
 var settings: GameSettings
 var selected_level: StringName = ModeCatalogScript.DEFAULT_AI_LEVEL
+var selected_player: StringName = RosterScript.DEFAULT_PLAYER
+var selected_opponent: StringName = RosterScript.DEFAULT_OPPONENT
 var mode_buttons := {}
 var level_buttons := {}
+## Boutons de personnage : { player: {id: Button}, opponent: {id: Button} }.
+var fighter_buttons := {PLAYER: {}, OPPONENT: {}}
 
 func _ready() -> void:
     if settings == null:
@@ -45,6 +58,8 @@ func _ready() -> void:
     selected_level = settings.ai_level if ModeCatalogScript.is_ai_level(settings.ai_level) else ModeCatalogScript.DEFAULT_AI_LEVEL
     _build()
     select_ai_level(selected_level)
+    select_fighter(PLAYER, settings.player_fighter if RosterScript.is_fighter(settings.player_fighter) else RosterScript.DEFAULT_PLAYER)
+    select_fighter(OPPONENT, settings.opponent_fighter if RosterScript.is_fighter(settings.opponent_fighter) else RosterScript.DEFAULT_OPPONENT)
     var last: StringName = settings.mode_id if ModeCatalogScript.is_mode(settings.mode_id) else ModeCatalogScript.DEFAULT_MODE
     (mode_buttons[last] as Button).grab_focus()
     apply_touch_target(touch_target_units())
@@ -57,6 +72,9 @@ func interactive_controls() -> Array[Control]:
         list.append(mode_buttons[id])
     for id in ModeCatalogScript.AI_LEVELS:
         list.append(level_buttons[id])
+    for side in [PLAYER, OPPONENT]:
+        for id in RosterScript.IDS:
+            list.append(fighter_buttons[side][id])
     return list
 
 ## 48 dp en unités d'interface (même calcul que TouchControls.min_touch_size()).
@@ -78,6 +96,9 @@ func apply_touch_target(units: float) -> void:
         mode_buttons[id].custom_minimum_size.y = maxf(MODE_BUTTON_HEIGHT, target)
     for id in level_buttons:
         level_buttons[id].custom_minimum_size.y = maxf(LEVEL_BUTTON_HEIGHT, target)
+    for side in fighter_buttons:
+        for id in fighter_buttons[side]:
+            fighter_buttons[side][id].custom_minimum_size.y = maxf(FIGHTER_BUTTON_HEIGHT, target)
 
 func select_ai_level(level: StringName) -> void:
     if not ModeCatalogScript.is_ai_level(level):
@@ -87,15 +108,32 @@ func select_ai_level(level: StringName) -> void:
         _style_button(level_buttons[id], id == level)
         level_buttons[id].text = ("◆ %s" if id == level else "%s") % ModeCatalogScript.AI_LEVEL_NAMES[id]
 
+## Sélectionne le personnage `id` pour le joueur (`side` = player) ou l'adversaire.
+## Un même personnage peut être choisi des deux côtés (miroir).
+func select_fighter(side: StringName, id: StringName) -> void:
+    if not RosterScript.is_fighter(id) or not fighter_buttons.has(side):
+        return
+    if side == PLAYER:
+        selected_player = id
+    else:
+        selected_opponent = id
+    for other in fighter_buttons[side]:
+        var button: Button = fighter_buttons[side][other]
+        _style_button(button, other == id, RosterScript.hud_color(other))
+        button.text = ("◆ %s" if other == id else "%s") % RosterScript.short_name(other)
+    fighter_selected.emit(side, id)
+
 ## Lance le mode `mode_id` avec le niveau sélectionné ; enregistre le choix.
 func choose_mode(mode_id: StringName) -> void:
     if not ModeCatalogScript.is_mode(mode_id):
         return
     settings.mode_id = mode_id
     settings.ai_level = selected_level
+    settings.player_fighter = selected_player
+    settings.opponent_fighter = selected_opponent
     if persist:
         settings.save_to_disk(settings_path, touch_settings_path)
-    ModeCatalogScript.request(mode_id, selected_level)
+    ModeCatalogScript.request(mode_id, selected_level, selected_player, selected_opponent)
     mode_chosen.emit(mode_id, selected_level)
     if auto_launch:
         get_tree().change_scene_to_file(ModeCatalogScript.ARENA_SCENE)
@@ -131,6 +169,26 @@ func _build() -> void:
     rows.add_theme_constant_override(&"separation", 12)
     panel.add_child(rows)
     rows.add_child(_label("Title", "BATTLE LEGENDS", 34, TITLE_COLOR, true))
+    # #16 : personnages, une ligne par côté (libellé + 4 boutons).
+    var fighters := GridContainer.new()
+    fighters.name = "Fighters"
+    fighters.columns = 1 + RosterScript.IDS.size()
+    fighters.add_theme_constant_override(&"h_separation", 12)
+    fighters.add_theme_constant_override(&"v_separation", 10)
+    rows.add_child(fighters)
+    for side in [PLAYER, OPPONENT]:
+        var caption := _label("Side_%s" % side, "TOI" if side == PLAYER else "ADVERSAIRE", 18, HEADER_COLOR, false)
+        caption.custom_minimum_size.x = 150.0
+        caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+        fighters.add_child(caption)
+        for id in RosterScript.IDS:
+            var button := Button.new()
+            button.name = "Fighter_%s_%s" % [side, id]
+            button.custom_minimum_size = Vector2(190, FIGHTER_BUTTON_HEIGHT)
+            button.add_theme_font_size_override(&"font_size", 20)
+            button.pressed.connect(select_fighter.bind(side, id))
+            fighters.add_child(button)
+            fighter_buttons[side][id] = button
     rows.add_child(_label("Header", "CHOISIS TON MODE", 18, HEADER_COLOR, true))
     var grid := GridContainer.new()
     grid.name = "Modes"
@@ -178,15 +236,22 @@ func _label(title: String, text: String, size: int, colour: Color, centered: boo
         label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     return label
 
-func _style_button(button: Button, selected: bool) -> void:
+## `accent` (personnages, #16) : liseré inférieur à la couleur du royaume, bordure complète
+## quand le bouton est sélectionné.
+func _style_button(button: Button, selected: bool, accent := Color(0, 0, 0, 0)) -> void:
     var style := StyleBoxFlat.new()
     style.bg_color = SELECTED_BG if selected else BUTTON_BG
     style.set_corner_radius_all(8)
     style.content_margin_left = 16.0
     style.content_margin_right = 16.0
+    if accent.a > 0.0:
+        style.border_color = accent
+        style.border_width_bottom = 5
     if selected:
-        style.border_color = Color(0.957, 0.984, 1.0, 1.0)
+        style.border_color = Color(0.957, 0.984, 1.0, 1.0) if accent.a <= 0.0 else accent
         style.set_border_width_all(3)
+        if accent.a > 0.0:
+            style.border_width_bottom = 6
     var hover := style.duplicate() as StyleBoxFlat
     hover.bg_color = style.bg_color.lightened(0.12)
     var focus := StyleBoxFlat.new()
