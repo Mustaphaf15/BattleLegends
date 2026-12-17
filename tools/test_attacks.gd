@@ -72,7 +72,8 @@ func run_tests() -> void:
 
 # --- Données -------------------------------------------------------------------------
 
-## Valeurs Frost de la spec §6 et proportion Cinder (startup ×1,3 arrondi au supérieur,
+## Valeurs Frost de la spec §6 et proportion Cinder (startup = Frost + 1 tick depuis
+## l'équilibrage du roster #16, au lieu de ×1,3 : docs/design/ROSTER_BALANCE.md ;
 ## recovery et landing lag ×1,2 arrondis, dégâts ×1,35 arrondis, hitstun +2).
 func test_data() -> void:
     var frost: Resource = load(FROST)
@@ -87,7 +88,7 @@ func test_data() -> void:
         if row[8] != null:
             var advantage: int = f.hitstun - (f.active - 1 + f.recovery)
             t.check(advantage == row[8], "Frost %s on-hit advantage must be %+d (got %+d)" % [name, row[8], advantage])
-        t.check(c.startup == ceili(f.startup * 1.3 - 0.0001), "Cinder %s startup must be ceil(x1.3)" % name)
+        t.check(c.startup == f.startup + 1, "Cinder %s startup must be Frost + 1 tick (#16 balance)" % name)
         t.check(c.recovery == roundi(f.recovery * 1.2) and c.landing_lag == roundi(f.landing_lag * 1.2), "Cinder %s recovery and landing lag must be x1.2" % name)
         t.check(c.damage == roundi(f.damage * 1.35), "Cinder %s damage must be x1.35" % name)
         t.check(c.hitstun == f.hitstun + 2, "Cinder %s hitstun must be +2" % name)
