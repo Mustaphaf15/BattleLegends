@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SpecialData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/special_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"zephyr_slipstream"
+display_name = "Sillage"
+kind = 1
+startup = 6
+active = 14
+recovery = 12
+damage = 5
+hitstun = 18
+blockstun = 10
+hitstop = 5
+knockback = Vector2(3.0, 0)
+hitbox_center = Vector2(0.5, 1.0)
+hitbox_size = Vector2(1.1, 1.4)
+cooldown_ticks = 150
+pose = "Attack"
+launch_velocity = Vector2(16.0, 0)
+chip_ratio = 0.15
+is_special = true

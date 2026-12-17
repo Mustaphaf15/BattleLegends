@@ -32,6 +32,10 @@ const MATCH_SECTION := "match"
 @export var mode_id: StringName = &"survival"
 ## Dernier niveau d'IA choisi (#14) : easy, normal ou hard (`data/ai/*.tres`). Normal par défaut.
 @export var ai_level: StringName = &"normal"
+## Personnages choisis (#16) : id d'un `data/fighters/*.tres` (Roster.IDS). Frost contre
+## Cinder Warden par défaut (PROPOSITION).
+@export var player_fighter: StringName = &"frost"
+@export var opponent_fighter: StringName = &"cinder_warden"
 ## Réglages des commandes tactiles (côté, taille, opacité, zone morte).
 var touch: TouchControlsConfig
 
@@ -49,6 +53,8 @@ func save_to_disk(path := SAVE_PATH, touch_path := TouchControlsConfig.SAVE_PATH
     file.set_value(SECTION, "screen_shake", screen_shake)
     file.set_value(MATCH_SECTION, "mode", String(mode_id))
     file.set_value(MATCH_SECTION, "ai_level", String(ai_level))
+    file.set_value(MATCH_SECTION, "player", String(player_fighter))
+    file.set_value(MATCH_SECTION, "opponent", String(opponent_fighter))
     var result := file.save(path)
     var touch_result := touch.save_to_disk(touch_path)
     return result if result != OK else touch_result
@@ -62,4 +68,6 @@ func load_from_disk(path := SAVE_PATH, touch_path := TouchControlsConfig.SAVE_PA
         screen_shake = bool(file.get_value(SECTION, "screen_shake", screen_shake))
         mode_id = StringName(str(file.get_value(MATCH_SECTION, "mode", mode_id)))
         ai_level = StringName(str(file.get_value(MATCH_SECTION, "ai_level", ai_level)))
+        player_fighter = StringName(str(file.get_value(MATCH_SECTION, "player", player_fighter)))
+        opponent_fighter = StringName(str(file.get_value(MATCH_SECTION, "opponent", opponent_fighter)))
     settings_changed.emit()

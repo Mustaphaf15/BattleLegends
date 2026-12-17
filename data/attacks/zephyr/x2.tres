@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"x2"
+startup = 7
+active = 3
+recovery = 14
+landing_lag = 0
+damage = 5
+hitstun = 18
+blockstun = 11
+hitstop = 4
+knockback = Vector2(2.5, 0)
+hitbox_center = Vector2(1.1, 1.1)
+hitbox_size = Vector2(1.4, 0.6)
+cancel_into = Array[StringName]([&"x3"])
+cancel_window = 10

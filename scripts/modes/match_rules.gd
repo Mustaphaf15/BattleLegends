@@ -51,8 +51,16 @@ enum FallRule {
 ## - pct = pourcentage de la cible APRÈS le coup ; poids de la cible (`weights`).
 @export var knockback_growth := 9.0
 @export var knockback_reference_damage := 9.0
+## #16 (PROPOSITION) : exposant de (dégâts / dégâts_réf) dans la croissance. 1 = formule de
+## #14 (un coup qui fait 1,35 fois plus de dégâts fait monter le % ET éjecte 1,35 fois plus
+## fort : avantage au carré pour les gros frappeurs, Smash déséquilibré, ROSTER_BALANCE.md).
+## 0 = la croissance ne dépend que du % (qui compte déjà les dégâts) ; la base du coup
+## (`AttackData.knockback`) garde un X1 moins éjectant qu'un X3.
+@export_range(0.0, 1.0) var knockback_damage_exponent := 0.0
 ## Poids par FighterStats.id (spec §10.2 : Frost 95, Cinder Warden 115) ; sinon `default_weight`.
-@export var weights := {&"frost": 95.0, &"cinder_warden": 115.0}
+## #16 (PROPOSITION, ROSTER_BALANCE.md §4.2) : Zephyr léger (88), Cinder 100, Frost 110,
+## Terra lourde (118).
+@export var weights := {&"frost": 110.0, &"cinder_warden": 100.0, &"zephyr": 88.0, &"terra": 118.0}
 @export var default_weight := 100.0
 ## En dessous de cette vitesse, le coup garde son recul habituel (pas d'éjection).
 @export var launch_min_speed := 6.0
@@ -89,7 +97,8 @@ func weight_of(fighter_id: StringName) -> float:
 ## Vitesse d'éjection (m/s) d'un coup de `knockback_base` m/s et `damage` dégâts, sur une
 ## cible à `percent` % (après le coup) de poids `weight`.
 func launch_speed(knockback_base: float, damage: float, percent: float, weight: float) -> float:
-    var growth := knockback_growth * damage / maxf(knockback_reference_damage, 0.001)
+    var ratio := maxf(damage, 0.0) / maxf(knockback_reference_damage, 0.001)
+    var growth := knockback_growth * pow(ratio, knockback_damage_exponent)
     return knockback_base + growth * (percent / 100.0) * (100.0 / maxf(weight, 1.0))
 
 ## Ticks pendant lesquels la vitesse horizontale d'éjection est tenue.

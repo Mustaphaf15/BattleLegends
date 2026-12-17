@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="SpecialData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/special_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"terra_pillar"
+display_name = "Pilier"
+kind = 0
+startup = 16
+active = 1
+recovery = 22
+damage = 9
+hitstun = 22
+blockstun = 12
+hitstop = 6
+knockback = Vector2(1.5, 7.0)
+is_projectile = true
+hitbox_center = Vector2(0, 0)
+hitbox_size = Vector2(0.9, 1.8)
+cooldown_ticks = 150
+pose = "Attack"
+spawn_offset = Vector2(1.8, 0.9)
+projectile_velocity = Vector2(1.0, 0)
+projectile_gravity = 0.0
+projectile_lifetime = 16
+projectile_hits_world = false
+projectile_style = &"pillar"
+projectile_color = Color(0.722, 0.604, 0.384, 1)
+chip_ratio = 0.15
+is_special = true

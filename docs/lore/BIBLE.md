@@ -158,6 +158,30 @@ Notes :
 
 Règle de diversité : quatre silhouettes lisibles en ombre chinoise à la taille d'un écran de téléphone (cristaux pointus / cornes et marteau / lignes flottantes / masse basse).
 
+### 2.5 bis Fiches gameplay de Zephyr et Terra — [PROPOSITION] (#16)
+
+> Fiches de **gameplay** uniquement : style de combat, silhouette, palette. Aucun fait narratif nouveau (origine, histoire, relations) : le canon reste celui du §1.2 (Zephyr = vent, Terra = terre, #16) et le rattachement aux royaumes celui du §2.4 (lui-même PROPOSITION). Les noms de coups sont **provisoires** (COMBAT_SPEC §12, décision n° 5). Valeurs chiffrées et équilibrage : `docs/design/ROSTER_BALANCE.md`.
+
+#### Zephyr — vent, Aeralis
+
+| Rubrique | Fiche |
+|---|---|
+| Style de combat | Rapide et aérien. Poids léger (éjecté plus tôt en Smash), double saut fort, chute lente. Coups normaux à **longue portée mais faibles** : il harcèle à distance et repousse plus qu'il n'écrase. Fragile au corps à corps prolongé (jauge de garde plus courte, PV légèrement réduits en Survival). |
+| Spéciaux Y | Neutre : *Rafale*, projectile de vent qui repousse. Côté : *Sillage*, dash rapide. Haut : *Courant ascendant*, récupération verticale très haute. Bas : *Bourrasque*, poussée circulaire qui écarte l'adversaire des deux côtés. |
+| Silhouette | Fine et élancée ; lignes longues et flottantes : écharpe à deux pans qui flotte derrière lui, deux ailerons dorsaux inclinés, capuchon effilé vers l'arrière, brassards en rubans. **Aucun cristal** (règle §2.5). |
+| Palette (Aeralis, §2.4) | Corps `#5fa8b8`, armure sombre `#2f4f6a`, visage `#e8f1ee`, rubans et rafales `#9fd8cf`, écharpe et yeux or pâle `#f2d88f`. Couleur de HUD : or pâle `#f2d88f`. Effets : traits de vent menthe pâle qui filent vers l'avant. |
+
+#### Terra — terre, Thaloria
+
+| Rubrique | Fiche |
+|---|---|
+| Style de combat | Lourde et défensive : elle **tient le terrain** (ce qui la distingue de Cinder, qui **frappe fort**). Lente au sol, faible mobilité aérienne, coups lents et puissants, plus de PV en Survival, jauge de garde plus grande, poids lourd en Smash. Armure sur certains coups (spéciaux). |
+| Spéciaux Y | Neutre : *Pilier*, colonne de roche qui jaillit devant elle et projette vers le haut. Côté : *Onde tellurique*, onde qui court au ras du sol (à sauter). Haut : *Saut écrasant*, bond court en avant avec armure d'un coup. Bas : *Bouclier de pierre*, mur qui arrête les projectiles, et armure de deux coups pendant sa mise en place. |
+| Silhouette | Masse large et basse ; tête enfoncée sous une dalle plate ; épaulières en dalles couvertes de mousse ; poings de pierre ; ceinture et plaque dorsale horizontales. **Ni cornes ni marteau** (Cinder), ni cristaux (Frost). |
+| Palette (Thaloria, §2.4) | Roche `#7a5a3a`, sombre `#3a2e25`, ocre `#b89a62`, mousse `#6f8a4a`, veines lumineuses `#d9c9a3`. Couleur de HUD : mousse éclaircie `#8fae5a` (lisibilité sur fond sombre). Effets : poussière ocre et cailloux qui retombent. |
+
+Lecture en ombre chinoise des quatre combattants : cristaux pointus (Frost) / cornes et marteau (Cinder) / lignes flottantes (Zephyr) / masse basse et plate (Terra).
+
 ### 2.6 Le Néant (face publique)
 
 - Ce que les habitants en disent : là où l'Éther se retire, il ne reste rien — pas l'obscurité, mais l'absence. Les bords des cartes sont « mangés ».

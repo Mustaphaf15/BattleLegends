@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="SpecialData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/special_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"terra_stone_shield"
+display_name = "Bouclier de pierre"
+kind = 3
+startup = 6
+active = 24
+recovery = 14
+damage = 0
+hitstun = 0
+blockstun = 0
+hitstop = 0
+knockback = Vector2(0, 0)
+hitbox_center = Vector2(0, 0)
+hitbox_size = Vector2(0.7, 2.2)
+cooldown_ticks = 300
+pose = "Block"
+projectile_color = Color(0.851, 0.788, 0.639, 1)
+barrier_ticks = 120
+barrier_offset = Vector2(0.9, 1.1)
+barrier_size = Vector2(0.7, 2.2)
+armor_hits = 2
+armor_from = 0
+chip_ratio = 0.0
+is_special = true

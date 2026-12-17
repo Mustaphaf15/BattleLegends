@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SpecialData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/special_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"zephyr_gale_burst"
+display_name = "Bourrasque"
+kind = 4
+startup = 10
+active = 4
+recovery = 18
+damage = 3
+hitstun = 18
+blockstun = 12
+hitstop = 5
+knockback = Vector2(7.0, 2.0)
+hitbox_center = Vector2(0, 0.9)
+hitbox_size = Vector2(4.0, 1.6)
+cooldown_ticks = 240
+pose = "Parry"
+chip_ratio = 0.15
+is_special = true

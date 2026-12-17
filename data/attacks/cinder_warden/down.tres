@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = &"down"
-startup = 12
+startup = 10
 active = 4
 recovery = 24
 landing_lag = 0
