@@ -80,11 +80,12 @@ v = base + knockback_growth × (dégâts / knockback_reference_damage) × (pct /
 - `base` = norme de `AttackData.knockback` du coup (X3 Frost : 4 m/s, comme la spec) ;
 - `knockback_growth` = 9 m/s, `knockback_reference_damage` = 9 (X3) : un coup plus faible éjecte proportionnellement moins ;
 - `pct` = pourcentage de la cible **après** le coup ; `poids` : Frost 95, Cinder Warden 115 (spec), 100 par défaut (`MatchRules.weights`).
+- **Mise à jour #16 (PROPOSITION, `ROSTER_BALANCE.md` §4.2)** : le facteur `dégâts / knockback_reference_damage` est élevé à la puissance `knockback_damage_exponent`, **0 par défaut** : la croissance ne dépend plus que du pourcentage (qui compte déjà les dégâts) ; avec l'exposant 1 (formule d'origine), les gros frappeurs gagnaient presque tous leurs combats Smash. Poids : Zephyr 88, Cinder Warden 100, Frost 110, Terra 118 (BAL-09 mesuré à 120 %).
 - Sous `launch_min_speed` = 6 m/s, le coup garde son recul habituel (pas d'éjection à bas pourcentage).
 - Direction : celle du coup s'il a une composante verticale (Haut+X, certains spéciaux), sinon **40°** au-dessus de l'horizontale (`launch_angle_deg`), du côté où pousse le coup.
 - La vitesse horizontale est tenue `launch_lock_per_speed × v` = **3,5 × v ticks** (plafond 90) par `motor.launch(v, lock)` (contrat §5). La distance parcourue croît donc comme v², ce qui donne une montée nette du danger avec le pourcentage.
 
-Mesure (`tools/test_modes_smash.gd`, BAL-09) : un X3 de Frost au centre éjecte Cinder Warden passif à partir de **140 %** (cible 110 à 160 %).
+Mesure (`tools/test_modes_smash.gd`, BAL-09) : un X3 de Frost au centre éjecte Cinder Warden passif à partir de **120 %** depuis #16 (poids de Cinder 100 ; 140 % avant), cible 110 à 160 %.
 
 ### 5.3 Zones d'éjection, vies, réapparition
 
