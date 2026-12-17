@@ -49,8 +49,11 @@ func _notification(what: int) -> void:
         _reset()
 
 func _input(event: InputEvent) -> void:
-    if handle_input_event(event):
-        get_viewport().set_input_as_handled()
+    # Read the viewport first: the tap may leave the tree (a mode button changes scene),
+    # and get_viewport() is null afterwards.
+    var viewport := get_viewport()
+    if handle_input_event(event) and viewport != null:
+        viewport.set_input_as_handled()
 
 ## Returns true when the event belongs to this control (it must then be consumed).
 func handle_input_event(event: InputEvent) -> bool:
