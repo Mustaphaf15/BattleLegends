@@ -8,12 +8,15 @@ extends Node3D
 ##   avec hit.is_projectile = true et hit.source = ce projectile (pas de hitstop tireur).
 ## - Une seule touche ; durée de vie bornée ; disparaît à la fin de manche
 ##   (shooter.match_active faux) et au reset du tireur (FighterSpecials.reset()).
+##   Exception (#48) : pendant un sauvetage de Luna, le tireur est inactif mais ses
+##   projectiles déjà tirés continuent leur course (LunaRescue.is_carrying).
 ## - Mode mur (`is_barrier`) : immobile, ne frappe pas, détruit les projectiles adverses
 ##   qui le chevauchent pendant `barrier_ticks`.
 
 const CombatTypes = preload("res://scripts/combat/combat_types.gd")
 const HitInfo = preload("res://scripts/combat/hit_info.gd")
 const HitGeometry = preload("res://scripts/combat/hit_geometry.gd")
+const LunaRescue = preload("res://scripts/world/luna_rescue.gd")
 
 const GROUP := &"bl_projectiles"
 const BARRIER_GROUP := &"bl_projectile_barriers"
@@ -59,7 +62,7 @@ func _physics_process(_delta: float) -> void:
 func step() -> void:
     if dead:
         return
-    if not is_instance_valid(shooter) or not shooter.match_active:
+    if not is_instance_valid(shooter) or not _shooter_in_play():
         expire()
         return
     ticks_left -= 1
@@ -80,6 +83,10 @@ func step() -> void:
     _try_hit()
     if not dead and ticks_left <= 0:
         expire()
+
+## Le tireur est en jeu, ou porté par Luna (#48).
+func _shooter_in_play() -> bool:
+    return shooter.match_active or LunaRescue.is_carrying(get_tree(), shooter)
 
 func expire() -> void:
     if dead:

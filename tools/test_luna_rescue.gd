@@ -10,6 +10,9 @@ extends SceneTree
 ## 4. Symétrie : deux chutes en miroir -> mêmes ticks, trajectoires en miroir exact.
 ## 5. Luna n'est pas un combattant ; le redémarrage du match rend le sauvetage ;
 ##    aucun aléa dans le code.
+## 6. #48 : un projectile tiré avant la chute continue sa course pendant le sauvetage et
+##    disparaît à la fin de manche (cancel_all).
+## 7. #48 : seuil et chemin viennent de la ressource d'arène (ArenaTheme).
 
 const LUNA_SCRIPT := "res://scripts/world/luna_rescue.gd"
 
@@ -41,6 +44,8 @@ func run_tests() -> void:
     await _test_single_rescue()
     await _test_disabled()
     await _test_symmetry()
+    await _test_projectile_survives_rescue()
+    await _test_arena_theme_parameters()
     _test_no_randomness()
     print("Luna rescue tests: ", "PASS" if failures == 0 else "FAIL", " (", failures, " failures)")
     quit(0 if failures == 0 else 1)
@@ -167,6 +172,82 @@ func _test_symmetry() -> void:
     check(max_gap < 0.001, "Mirrored trajectories (max gap %.5f)" % max_gap)
     check(frost.health == bot.health and frost.health == frost.stats.max_health, "Neither fighter loses health")
     check(luna.release_point(frost).is_equal_approx(Vector3(-luna.release_point(bot).x, luna.release_point(bot).y, 0.0)), "Mirrored release points")
+    arena.free()
+
+func _alive(projectile) -> bool:
+    return is_instance_valid(projectile) and not projectile.dead
+
+func _spawn_projectile(arena: Node3D, shooter: Node3D, at: Vector3) -> Node3D:
+    var projectile: Node3D = load("res://scenes/combat/projectile.tscn").instantiate()
+    projectile.setup(shooter, load("res://data/specials/frost/neutral.tres"), 1.0)
+    arena.add_child(projectile)
+    projectile.global_position = at
+    # Long life, no motion, far from the opponent: only the rescue rule can end it.
+    projectile.ticks_left = 100000
+    projectile.velocity = Vector2.ZERO
+    projectile.data = projectile.data.duplicate()
+    projectile.data.projectile_gravity = 0.0
+    return projectile
+
+func _test_projectile_survives_rescue() -> void:
+    var arena = await _new_arena()
+    var luna = arena.get_node("LunaRescue")
+    var frost = arena.get_node("Frost")
+    var bot = arena.get_node("Bot")
+    bot.global_position = Vector3(-6.0, 0.6, 0.0)
+    var projectile := _spawn_projectile(arena, frost, Vector3(4.0, 6.0, 0.0))
+    _drop(frost, 12.0)
+    var carried := 0
+    for tick in 240:
+        await physics_frame
+        if luna.is_rescuing(frost):
+            carried += 1
+            if not _alive(projectile):
+                check(false, "#48: the shooter's projectile keeps flying while Luna carries them (lost at carried tick %d)" % carried)
+                break
+            if carried >= 30:
+                break
+    check(carried >= 30, "Rescue ran long enough to observe the projectile (%d ticks)" % carried)
+    check(_alive(projectile), "#48: projectile still alive mid-rescue")
+    # Match over during the rescue (KO): the projectile ends with the round.
+    luna.cancel_all()
+    await physics_frame
+    await physics_frame
+    check(not _alive(projectile), "#48: projectile removed at the end of the round (cancel_all)")
+    # Without Luna, an inactive shooter (round over) still removes its projectiles.
+    var other := _spawn_projectile(arena, bot, Vector3(-4.0, 6.0, 0.0))
+    bot.match_active = false
+    await physics_frame
+    await physics_frame
+    check(not _alive(other), "Projectile of an inactive shooter (not rescued) still expires")
+    arena.free()
+
+func _test_arena_theme_parameters() -> void:
+    var arena = await _new_arena()
+    var luna = arena.get_node("LunaRescue")
+    var frost = arena.get_node("Frost")
+    var theme: Resource = luna.arena_theme
+    check(theme != null and theme.resource_path.ends_with("elyndor_suspendue.tres"), "#48: LunaRescue reads the arena resource (%s)" % [theme])
+    if theme != null:
+        check(is_equal_approx(luna.fall_threshold_y, theme.luna_fall_threshold_y) and is_equal_approx(luna.release_height, theme.luna_release_height), "#48: threshold and path come from the arena resource")
+        check(is_equal_approx(theme.luna_fall_threshold_y, -2.2), "Elyndor keeps the S3 threshold (-2.2)")
+    # Another island: a lower threshold and a higher release point, from a resource only.
+    var other: Resource = load("res://scripts/arena/arena_theme.gd").new()
+    other.luna_fall_threshold_y = -4.0
+    other.luna_release_height = 2.5
+    other.luna_column_margin = 2.5
+    luna.apply_arena_theme(other)
+    var start_y := []
+    luna.rescue_started.connect(func(f): start_y.append(f.global_position.y))
+    _drop(frost, 12.0)
+    for tick in 240:
+        await physics_frame
+        if not start_y.is_empty():
+            break
+    check(start_y.size() == 1 and start_y[0] < -4.0 and start_y[0] > -4.6, "#48: rescue starts at the arena threshold -4.0 (%s)" % [start_y])
+    var platform = arena.get_node("MainPlatform")
+    var top: float = load("res://scripts/one_way_platform.gd").box_top(platform)
+    check(is_equal_approx(luna.release_point(frost).y, top + 2.5), "#48: release height from the arena resource (%.3f vs %.3f)" % [luna.release_point(frost).y, top + 2.5])
     arena.free()
 
 func _test_no_randomness() -> void:

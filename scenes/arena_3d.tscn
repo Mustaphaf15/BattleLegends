@@ -134,6 +134,7 @@ material_override = SubResource("OpponentMaterial")
 
 [node name="LunaRescue" type="Node3D" parent="."]
 script = ExtResource("luna_rescue")
+arena_theme = ExtResource("elyndor_theme")
 
 [node name="Interface" type="CanvasLayer" parent="."]
 

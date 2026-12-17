@@ -193,12 +193,18 @@ le halo de Luna est à l'écran.
   peut l'attendre au point de lâcher (connu et fixe). **Traité par #48 (S4)** :
   `combat.set_intangible_ticks(n)` ; au retour, le combattant est jouable mais intouchable
   `release_intangible_ticks` = 30 ticks (fin anticipée s'il attaque). Voir `docs/design/MODES.md`.
-- Un projectile tiré juste avant la chute disparaît pendant le portage
-  (`projectile.gd` expire si `shooter.match_active` est faux).
+- ~~Un projectile tiré juste avant la chute disparaît pendant le portage.~~ **#48 (S5)** :
+  il **continue sa course** pendant le portage et la descente (`Projectile` interroge
+  `LunaRescue.is_carrying`) ; il disparaît toujours à la fin de manche (`cancel_all`) ou au
+  reset. Test : `tools/test_luna_rescue.gd` (cas 6). PROPOSITION : conserver plutôt
+  qu'annuler, pour ne pas punir un tir légitime fait avant la chute.
 - ~~La réapparition sous y = −8 reste illimitée et gratuite.~~ **#14 (S4)** : la chute suit la
   règle du mode (Survival : −15 PV ; Smash : une vie ; Entraînement : gratuite). Voir `MODES.md`.
-- Le seuil (−2,2) et le chemin dépendent de la géométrie actuelle ; un autre royaume devra
-  vérifier `tools/test_world_visibility.gd`.
+- Le seuil (−2,2) et le chemin dépendent de la géométrie de l'île. **#48 (S5)** : ils sont
+  lus dans la ressource d'arène (`ArenaTheme`, groupe « Luna rescue » :
+  `luna_fall_threshold_y`, `luna_column_margin`, `luna_release_inset`,
+  `luna_release_height`) ; Elyndor garde les valeurs du S3. Un autre royaume (#55) règle les
+  siens dans son `.tres` et doit encore vérifier `tools/test_world_visibility.gd`.
 - Rendu vu seulement sur redroid (SwiftShader, Google TV 1920 × 1080), pas sur téléphone.
 
 ## 6. Décisions ouvertes (propriétaire)
