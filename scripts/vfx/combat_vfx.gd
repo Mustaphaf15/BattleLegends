@@ -9,7 +9,11 @@ class_name CombatVfx
 ##   de garde qui s'illumine (BLOCKED) ; anneau et éclat de parade (PARRIED) ; sons
 ##   coup léger / lourd / garde / parade ; réaction du modèle (recul, tremblement pendant
 ##   le hitstop, flash de parade) ; petit tremblement de caméra sur X3 et sur la parade.
-## - `combat.special_started` : éclats de glace (Frost) ou braises (Cinder).
+## - `combat.special_started` : éclats de glace (Frost), braises (Cinder), rafale de vent
+##   horizontale (Zephyr) ou poussière et cailloux qui retombent (Terra, #16).
+## - `specials.projectile_spawned` (#16) : habillage des projectiles de vent (anneau de
+##   rafale) et de terre (pilier, onde au sol) ; le maillage simple du projectile est caché,
+##   un seul maillage le remplace (aucun appel de dessin en plus).
 ## - `combat.defeated` : son de KO et poussière.
 ## - par tick : saut et atterrissage (son, poussière, squash/stretch du modèle).
 ##
@@ -37,6 +41,9 @@ const HISTORY_SIZE := 48
 const ELEMENT_COLORS := {
     &"ice": Color(0.62, 0.94, 1.0),
     &"ember": Color(1.0, 0.56, 0.18),
+    # #16 : vent d'Aeralis (menthe pâle) et terre de Thaloria (ocre).
+    &"wind": Color(0.75, 0.95, 0.88),
+    &"earth": Color(0.78, 0.63, 0.38),
 }
 const BLOCK_COLOR := Color(0.78, 0.86, 0.95)
 const PARRY_COLOR := Color(0.92, 1.0, 1.0)
@@ -138,6 +145,9 @@ func _ready() -> void:
         combat.hit_resolved.connect(_on_hit_resolved)
         combat.special_started.connect(_on_special_started)
         combat.defeated.connect(_on_defeated)
+        var specials: Node = combat.get("specials")
+        if specials != null and specials.has_signal(&"projectile_spawned"):
+            specials.projectile_spawned.connect(_on_projectile_spawned)
 
 # --- Construction ---------------------------------------------------------------------
 
@@ -288,7 +298,9 @@ func _on_hit_resolved(_defender: Node, hit: RefCounted) -> void:
                 visual.react_to_hit(hit.direction, 0.25, _tremble() * 0.5)
             _log("vfx:shield_flash")
         CombatTypes.Result.ARMORED:
-            _show_spark(point, hit.direction, hit.damage, ELEMENT_COLORS[&"ember"])
+            # Couleur de l'élément du DÉFENSEUR (celui qui porte l'armure), braise par défaut.
+            var armor_color := element_color(fighter)
+            _show_spark(point, hit.direction, hit.damage, ELEMENT_COLORS[&"ember"] if armor_color == Color.WHITE else armor_color)
             play_sfx(&"hit_light")
         CombatTypes.Result.PARRIED:
             _show_ring(point)
@@ -304,8 +316,66 @@ func _on_special_started(_fighter: Node) -> void:
     var chest := fighter.global_position + Vector3(0.0, 1.2, 0.3)
     if element == &"ember":
         emit_burst(&"special_ember", chest, Vector3.UP, ELEMENT_COLORS[&"ember"], 12, 60.0, 2.5, 0.5, Vector3(0, 3.0, 0))
+    elif element == &"wind":
+        # Rafale : traits qui filent vers l'avant, presque sans gravité.
+        var facing: float = fighter.facing if fighter.facing != 0.0 else 1.0
+        emit_burst(&"special_wind", chest, Vector3(facing, 0.15, 0.0), ELEMENT_COLORS[&"wind"], 12, 25.0, 6.0, 0.35, Vector3(0, 0.5, 0))
+    elif element == &"earth":
+        # Poussière et cailloux soulevés depuis le sol, qui retombent.
+        emit_burst(&"special_earth", fighter.global_position + Vector3(0.0, 0.15, 0.3), Vector3.UP, ELEMENT_COLORS[&"earth"], 12, 55.0, 4.0, 0.45, Vector3(0, -12.0, 0))
     else:
         emit_burst(&"special_ice", chest, Vector3.UP, ELEMENT_COLORS[&"ice"], 12, 70.0, 3.5, 0.4, Vector3(0, -4.0, 0))
+
+## Habillage d'un projectile de vent ou de terre (#16). Purement visuel : le projectile garde
+## sa boîte de coup et son comportement (scripts/combat/projectile.gd).
+func _on_projectile_spawned(projectile: Node3D) -> void:
+    var data: Resource = projectile.get("data")
+    if data == null:
+        return
+    var style: StringName = data.projectile_style
+    var mesh: Mesh
+    var rotation := Vector3.ZERO
+    var colour: Color = data.projectile_color
+    match style:
+        &"gust":
+            # Anneau de rafale, face au sens du tir.
+            var torus := TorusMesh.new()
+            torus.inner_radius = data.hitbox_size.y * 0.28
+            torus.outer_radius = data.hitbox_size.y * 0.5
+            torus.rings = 10
+            torus.ring_segments = 4
+            mesh = torus
+            rotation = Vector3(0.0, 0.0, PI / 2.0)
+        &"pillar":
+            # Pilier de roche dressé (la boîte de coup en donne la taille).
+            var column := CylinderMesh.new()
+            column.top_radius = data.hitbox_size.x * 0.32
+            column.bottom_radius = data.hitbox_size.x * 0.5
+            column.height = data.hitbox_size.y
+            column.radial_segments = 6
+            column.rings = 1
+            mesh = column
+        &"quake":
+            # Onde au sol : bourrelet de terre bas et allongé.
+            var ridge := PrismMesh.new()
+            ridge.size = Vector3(data.hitbox_size.x, data.hitbox_size.y, 0.7)
+            mesh = ridge
+        _:
+            return
+    var base := projectile.get_node_or_null(^"Mesh") as MeshInstance3D
+    if base != null:
+        base.visible = false
+    var surface := _unshaded(colour)
+    surface.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+    surface.roughness = 0.8
+    var node := MeshInstance3D.new()
+    node.name = "ElementMesh"
+    node.mesh = mesh
+    node.material_override = surface
+    node.rotation = rotation
+    node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    projectile.add_child(node)
+    _log("vfx:projectile_" + String(style))
 
 func _on_defeated(_fighter: Node) -> void:
     play_sfx(&"ko")
